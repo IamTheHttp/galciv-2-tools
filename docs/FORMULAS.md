@@ -69,8 +69,11 @@ With the capital's 25% and each race's economy bonus, base × √population is:
 - AI civs on `turn1-tax50.sav`: 39.3–40.6 fits 5/5.
 
 ### Lead 3 on Earth
-Earth at 8000 million grew to 8075 after one turn, as the lead predicts for 41-75% approval (the player read 8.075 B in the
-game). This checks the 75 million cap at one approval level, not the 3% part, the growth bonuses or the other approval levels.
+Values the player read in the game, both as the lead predicts:
+- 8000 to 8075 million in one turn: 75 × 1 (approval 41-75%).
+- 8075 to 8225 million in the next turn, at 100% approval: 75 × 2.
+
+Not checked: the 3% part (it applies below 2500 million), the growth bonuses, and approval of 0-40% and 76-99%.
 
 ### Difficulty
 Not read by the parser. Unidentified candidates: Game section +0x74 = 40, and party name +0xBC60 = 0 for the player and 10 for
