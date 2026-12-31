@@ -19,4 +19,6 @@ const sliders = load('turn1-sliders.sav').civs[0];
 assert.deepStrictEqual([sliders.social, sliders.military, sliders.research, sliders.capacity, sliders.taxRate], [30, 50, 20, 80, 50]);
 const capital = s.improvements.find(r => r.S_InternalName === 'CapitalCity');
 assert.deepStrictEqual([s.improvements.length, capital.Industry, capital.PrestigeBonus], [185, 24, 50]);
+const earthPlanet = s.planets.find(p => p.name === 'Earth');
+assert.deepStrictEqual(earthPlanet.improvements, { BasicStarport: 1, CapitalCity: 1, 'Innovation Complex': 0 });
 console.log('all formula checks pass');

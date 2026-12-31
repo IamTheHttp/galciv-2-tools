@@ -27,7 +27,9 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 ## Planet influence: open
 Earth's tooltip on turn 1, as reported: total 53 (0.05); parts 53.25 (25.25 if 53.25 is the total) from the planet, 4 from
 population, 16 from improvements and misc., 2 from the influence ability, 6 from the civ's influence.
-`PrestigeBonus` is the influence bonus: capital 50, Innovation Complex 25, both on Earth. No tested sum gives 53.
+`PrestigeBonus` is the influence bonus: the capital's 50% is the only one on Earth.
+Closest sum, with 25.25 as the planet part: (25.25 + 4) × 50% = 14.6 for the capital and × 10% = 2.9 for the ability,
+which leaves 6.45 for the civ. The reported 2 and 6 fit when cut to whole numbers; the 16 doesn't.
 
 ## Capital (`CapitalCity`)
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.

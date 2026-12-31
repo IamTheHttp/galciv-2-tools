@@ -21,6 +21,7 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | +0 | planet id | inferred: matches the colonies' planet id, 6/6 |
 | +4 | owner civ, −1 = none | inferred: matches the colonies' owner, 6/6 |
 | +28, +32 | x, y (floats) | inferred |
+| after the last text `Testing123` | count, then per improvement its name and the number built | confirmed on Earth: Starport 1, Capital 1; Innovation Complex 0 isn't built |
 
 ## Civs
 Record + 16: 15 strings (name, short name, leader, home planet, home star, images, videos, race key), int, race, 2 ints,

@@ -77,9 +77,24 @@
     const colonySection = records('Colonies', civSection.end, 'RallyPoints');
     const shipSection = records('Ships', colonySection.end, 'Fleets');
 
+    // A planet's improvements follow the last text 'Testing123' in its record: a count, then name and number built. 0 = not built.
+    function built(r) {
+      const mark = 'Testing123';
+      for (let o = r.start + r.size - mark.length - 4; o >= r.start; o--) {
+        let k = 0;
+        while (k < mark.length && bytes[o + k] === mark.charCodeAt(k)) k++;
+        if (k < mark.length) continue;
+        const list = {};
+        let p = o + mark.length + 4;
+        for (let n = u32(p - 4); n > 0; n--) { const s = str(p); list[s.value] = u32(s.end); p = s.end + 4; }
+        return list;
+      }
+      return {};
+    }
+
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32) };
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), improvements: built(r) };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
 
