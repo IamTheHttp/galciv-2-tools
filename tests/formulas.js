@@ -21,4 +21,14 @@ const capital = s.improvements.find(r => r.S_InternalName === 'CapitalCity');
 assert.deepStrictEqual([s.improvements.length, capital.Industry, capital.PrestigeBonus], [185, 24, 50]);
 const earthPlanet = s.planets.find(p => p.name === 'Earth');
 assert.deepStrictEqual(earthPlanet.improvements, { BasicStarport: 1, CapitalCity: 1, 'Innovation Complex': 0 });
+// Mars, a new colony: the capital's 25% is in Earth's tax and not in Mars's; both follow the square root of the population.
+const mars = load('mars.sav'), [home, colony] = mars.colonies;
+const name = c => mars.planets.find(p => p.id === c.planet).name, initial = mars.improvements.find(r => r.S_InternalName === 'InitialColony');
+assert.deepStrictEqual([name(home), name(colony), mars.civs[0].capacity, mars.civs[0].research], ['Earth', 'Mars', 100, 50]);
+const scale = Math.sqrt(colony.population / home.population) / (1 + capital.EconomicBonus / 100);
+assert.strictEqual(Math.floor(home.taxRevenue * scale), colony.taxRevenue);
+assert.strictEqual(Math.floor((home.taxRevenue + 0.99) * scale), colony.taxRevenue);
+assert.deepStrictEqual([colony.production, colony.researchSpending], [initial.Industry, initial.Research / 2]);
+assert.strictEqual(colony.spending, colony.researchSpending + initial.Maintenance);
+assert.deepStrictEqual(mars.influenceMap.filter(e => e.owner === 0).map(e => [e.tileX, e.tileY]), [[35, 22], [32, 24]]);
 console.log('all formula checks pass');

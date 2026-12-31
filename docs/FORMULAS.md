@@ -74,6 +74,12 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 With the capital's 25% and each race's economy bonus, base × √population is:
 - Terran 63.3–65.4 at 33% tax and 61.2–62.6 at 50%. No single value fits both, so something is missing.
 - AI civs on `turn1-tax50.sav`: 39.3–40.6 fits 5/5.
+- Mars on `mars.sav` (100 million, 33% tax, no capital): 2 bc. The square root of the population with the capital's 25% only on
+  Earth gives 2.77-2.86; with no difference between the planets it would be 3.47-3.58.
+
+### Colony spending
+Mars on `mars.sav`: 16 = 6 research + 10 maintenance of the Initial Colony; the 6 social points aren't in it, which fits an
+empty queue. Earth: 24 = 12 research + 12 social.
 
 ### Lead 3 on Earth
 Values the player read in the game, both as the lead predicts:

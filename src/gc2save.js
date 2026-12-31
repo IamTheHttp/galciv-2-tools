@@ -147,10 +147,15 @@
     }
     check(version === VERSION, `The save is from "${version}"; the parser is checked only on "${VERSION}"`);
 
-    // One entry per home planet: int 1, sector x, sector y, two floats. An entry with int 0 ends the list.
-    const influenceMap = [];
-    for (let o = find('ZOC Map', game) + 32; u32(o) === 1; o += 16) {
-      influenceMap.push({ sectorX: u16(o + 4), sectorY: u16(o + 6), value: f32(o + 8), radius: f32(o + 12) });
+    // After two map sizes, per civilization: a count, then the tile, value and radius of each colony.
+    const influenceMap = [], zoc = find('ZOC Map', game), zocEnd = zoc + 24 + u32(zoc + 20);
+    for (let o = zoc + 32, owner = 0; o < zocEnd; owner++) {
+      const count = u32(o);
+      o += 4;
+      check(o + 12 * count <= zocEnd, 'The influence map passes its end');
+      for (let k = 0; k < count; k++, o += 12) {
+        influenceMap.push({ owner, tileX: u16(o), tileY: u16(o + 2), value: f32(o + 4), radius: f32(o + 8) });
+      }
     }
     const planetSection = records('Planets', game, 'Stars');
     const starSection = records('Stars', planetSection.end, 'Anomalies');
@@ -158,26 +163,42 @@
     const colonySection = records('Colonies', civSection.end, 'RallyPoints');
     const shipSection = records('Ships', colonySection.end, 'Fleets');
 
-    // A planet's improvements follow the last text 'Testing123' in its record: a count, then name and number built. 0 = not built.
-    function built(r) {
-      const tag = 'Testing123';
-      for (let o = r.start + r.size - tag.length - 4; o >= r.start; o--) {
-        let k = 0;
-        while (k < tag.length && bytes[o + k] === tag.charCodeAt(k)) k++;
-        if (k < tag.length) continue;
-        const list = {};
-        let p = o + tag.length + 4;
-        for (let n = u32(p - 4); n > 0; n--) { const s = str(p); list[s.value] = u32(s.end); p = s.end + 4;
-          check(s.value === 'None' || improvementNames.has(s.value), 'Unknown improvement on a planet: ' + s.value);
+    // An owned planet's improvements: a count, then name and number built (0 = not built). The list ends at the int 32
+    // before the height map's text; a number built can also look like a count, so the longest list is the real one.
+    const tryStr = (o, end) => {
+      const n = o + 4 <= end ? view.getUint32(o, true) : 0;
+      return n > 0 && n < 100 && o + 4 + n <= end ? { value: latin1.decode(bytes.subarray(o + 4, o + 4 + n)), end: o + 4 + n } : null;
+    };
+    function built(r, planet) {
+      const end = r.start + r.size;
+      let stop = end;
+      do {
+        stop--;
+        check(stop > r.start, planet + ' has no height map');
+        const s = tryStr(stop + 4, end);
+        if (view.getUint32(Math.min(stop, end - 4), true) === 32 && s && /^(Data\\HeightMaps\\|RandomHtMap_)/.test(s.value)) break;
+      } while (true);
+      let found = null;
+      for (let o = stop - 4; o > r.start; o--) {
+        const count = view.getUint32(o, true), list = {};
+        if (!count || count > 100) continue;
+        let p = o + 4, k = 0;
+        for (; k < count; k++) {
+          const s = tryStr(p, stop);
+          if (!s || (s.value !== 'None' && !improvementNames.has(s.value))) break;
+          list[s.value] = view.getUint32(s.end, true);
+          p = s.end + 4;
         }
-        return list;
+        if (k === count && p === stop) found = { o, list };
       }
-      return {};
+      check(found, planet + ' has no list of improvements');
+      mark(found.o, stop - found.o);
+      return found.list;
     }
 
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), improvements: built(r) };
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), improvements: i32(e + 4) >= 0 ? built(r, name.value) : {} };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
 

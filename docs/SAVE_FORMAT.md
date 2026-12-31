@@ -22,7 +22,7 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | +0 | planet id | inferred: matches the colonies' planet id, 6/6 |
 | +4 | owner civ, −1 = none | inferred: matches the colonies' owner, 6/6 |
 | +28, +32 | x, y (floats) | inferred |
-| after the last text `Testing123` | count, then per improvement its name and the number built | confirmed on Earth: Starport 1, Capital 1; Innovation Complex 0 isn't built |
+| before the int 32 and the height map text (`Data\HeightMaps\...` or `RandomHtMap_...`) | count, then per improvement its name and the number built | confirmed on Earth: Starport 1, Capital 1; Innovation Complex 0 is not built. Mars: Initial Colony 1 |
 
 ## Civs
 Record + 16: 15 strings (name, short name, leader, home planet, home star, images, videos, race key), int, race, 2 ints,
@@ -60,9 +60,11 @@ The slot number is the `AbilityType` of the improvements in the save's rules, wh
 | +108 | research spending, bc | inferred: the only part of Earth's spending |
 
 ## ZOC Map
-From section + 0x20, 16 bytes per entry: int 1, two shorts (sector x, y), two floats. There is one entry per home planet
-(sector = planet position / 100, 6/6). The first float, a, is probably influence: a / 1.18625 is a whole number, 6/6 (Earth 160).
-Its relation to the influence on the planet screen is open (Earth: see `FORMULAS.md`). The second float is (a / 4)^0.75, 6/6, probably a radius.
+After the 16-byte name: int 0, size, two map sizes (60, 60), then per civilization a count and, per colony, two shorts (the
+planet's tile = position / 100) and two floats: a value and a radius. 8/8 colonies are on their planet's tile.
+With one colony the radius is (value / 4)^0.75 (6/6 on turn 1). With Earth and Mars 3.6 tiles apart, the radii give own values
+of 215.8 and 30.4, and the stored values are 220.1 and 232.2: probably the civilization's total influence on that tile.
+The relation to the influence on the planet screen is open.
 
 ## ImprovementDB (rules)
 After the 16-byte name: int 0, table size, id, record count, count, then the records: u32 size, u32 index, u32 field count
