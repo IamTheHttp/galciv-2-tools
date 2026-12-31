@@ -41,7 +41,7 @@ Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35,
 The 25% economy bonus may be the 1.25 in the tourism guess above.
 
 ## Open formulas
-22 are open: 16 with a community or manual lead, 6 without one. Leads are for the version named, or unknown; none is
+22 are open: 17 with a community or manual lead, 5 without one. Leads are for the version named, or unknown; none is
 confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
 thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
 
@@ -64,7 +64,7 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 15 | Ship combat | M: attack roll − defense roll per weapon type; the wrong defense counts as its square root. Sources disagree on the roll range |
 | 16 | Invasion | W: advantage from soldiering, courage, planetary defense and technology, +5 for the attacker. No full formula |
 | 17 | Focus penalty | none (M: there is a penalty) |
-| 18 | Price of buying and leasing | none |
+| 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: × 4, × 2 + 50 and + 50 instead of × 6, details unknown |
 | 19 | Ship upgrade cost | none |
 | 20 | Diplomatic relations and trade values | none |
 | 21 | Elections | none |
@@ -87,6 +87,10 @@ Values the player read in the game, both as the lead predicts:
 - 8075 to 8225 million in the next turn, at 100% approval: 75 × 2.
 
 Not checked: the 3% part (it applies below 2500 million), the growth bonuses, and approval of 0-40% and 76-99%.
+
+### Lead 18 on an Entertainment Network
+Cost 55, price 442 bc for the Terrans (the player read it in the game): floor(floor(55^1.1) × 6 × 0.9) = 442. The 0.9 fits the
+Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price only; whether progress lowers it isn't checked.
 
 ### Difficulty
 The saves are at Beginner (40), where the AI is Sub-Normal. Lead 9 for this level: the manual gives the AI 50% economy. The

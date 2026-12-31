@@ -31,4 +31,8 @@ assert.strictEqual(Math.floor((home.taxRevenue + 0.99) * scale), colony.taxReven
 assert.deepStrictEqual([colony.production, colony.researchSpending], [initial.Industry, initial.Research / 2]);
 assert.strictEqual(colony.spending, colony.researchSpending + initial.Maintenance);
 assert.deepStrictEqual(mars.influenceMap.filter(e => e.owner === 0).map(e => [e.tileX, e.tileY]), [[35, 22], [32, 24]]);
+// Buy price of an Entertainment Network, 442 bc in the game.
+const network = s.improvements.find(r => r.S_InternalName === 'EntertainmentNetwork');
+const price = (cost, interest) => Math.floor(Math.floor(cost ** 1.1) * 6 * (100 - interest) / 100);
+assert.strictEqual(price(network.Cost, s.civs[0].abilities[17]), 442);
 console.log('all formula checks pass');
