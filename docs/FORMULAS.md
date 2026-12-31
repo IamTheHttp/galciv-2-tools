@@ -43,6 +43,20 @@ Social and military spending are 0 on Earth in these saves.
 - A Neutral civilization gets +15 soldiering against one that isn't Neutral (an AI attacker: the sum × 1.5).
 - Invasion tactics are in the save's rules: some multiply the attack, some reduce the defense, some move citizens to the attacker.
 
+## Trade routes (exe 0x4624B0, 0x704760, 0x464FC0): not checked in the game
+Income per turn, with S = the map's width in sectors of 15 tiles (4 on these saves) and d = tiles from the freighter to its home planet:
+
+    base   = floor(S / 2 * ((population of both planets in millions) / 100)^0.45)
+    value  = floor(base * (100 + trade ability % [+25 if both civs are Good]) / 100) + 4 * years since the route began
+    income = floor(value * m + 1), with x = sqrt(1 + 4 * d / S):
+             x > 15: 1.3, > 9: 1.2, > 7: 1.1, > 6: 0.95, > 5: 0.75, > 4: 0.4, > 3: 0.25, > 2: 0.2, else 0.1
+
+- With a treasury above 10,000 bc: income^0.85.
+- Economy starbases in range of the freighter add the sum of their trade % (at least 1 bc, even without a trade module).
+- The owner of the destination planet gets income from the same route, with their own ability.
+- Number of routes: 1 + the trade routes ability, at most 12 (United Planets votes can change the 1 and set a lower limit).
+- One race bonus (type 6) adds 8 more per year; which race has it isn't known.
+
 ## Tax revenue (player's planets): from the exe, fits 20/20
 `GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
 
@@ -100,7 +114,7 @@ Map (0x745320), with d in tiles:
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
 
 ## Open formulas
-15 are open: 11 with a community or manual lead, 4 without one. Leads are for the version named, or unknown; none is
+14 are open: 10 with a community or manual lead, 4 without one. Leads are for the version named, or unknown; none is
 confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
 thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
 
@@ -108,7 +122,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 |---|---|---|
 | 1 | Tax revenue of the AI civs | See Tax revenue above: which civilization value the AI factor uses is unknown |
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
-| 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
 | 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |
 | 8 | Large treasury penalty | F: above 20,000 bc, about −21% to −23% income |
 | 9 | AI bonuses by difficulty | S: economy 100% at Tough, 105% Painful, 125% Crippling, 200–400% above |
