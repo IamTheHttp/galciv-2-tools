@@ -7,6 +7,13 @@ production in use = floor(24 × capacity %). 67% → 16, 80% → 19. The 24 is t
 
 ## Research spending (Earth): fits 3/3
 floor(production in use × research %). 34% → 5, 20% → 3. The other civs don't fit.
+Earth can't tell industry from research: the capital gives 24 of each, so the 24 may be the `Research` value.
+
+## Sliders and a planet's capacity: open
+The player's reading, which agrees with the manual (pages 29-30: 12 tp at 50% research gives 6 flasks): each slider takes its
+share of the matching capacity, so research = Research × capacity % × research %, and social and military = Industry ×
+capacity % × their %. Industry never becomes research, and 1 bc is paid per point made. To check: a planet where Industry and
+Research differ.
 Social and military spending are 0 on Earth in these saves.
 
 ## Tax revenue: open
