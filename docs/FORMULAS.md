@@ -25,11 +25,10 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 - A community guide says that all populations feed a galactic tourism pool, shared by influence. Not checked.
 
 ## Planet influence: open
-Earth's tooltip on turn 1, as reported: total 53 (0.05); parts 53.25 (25.25 if 53.25 is the total) from the planet, 4 from
-population, 16 from improvements and misc., 2 from the influence ability, 6 from the civ's influence.
-`PrestigeBonus` is the influence bonus: the capital's 50% is the only one on Earth.
-Closest sum, with 25.25 as the planet part: (25.25 + 4) × 50% = 14.6 for the capital and × 10% = 2.9 for the ability,
-which leaves 6.45 for the civ. The reported 2 and 6 fit when cut to whole numbers; the 16 doesn't.
+Earth's tooltip on turn 1: 53 = 24 planet + 4 population + 16 improvements + 2 ability + 6 civ. The parts add up to 52; dropped
+decimals can explain the difference. The capital's `PrestigeBonus` (50%) is the only building bonus on Earth.
+The planet screen also shows (0.05): foreign influence relative to the planet's own, according to the player's search and
+community pages. They put the revolt limit at 4. Not checked, and not read by the parser.
 
 ## Capital (`CapitalCity`)
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.

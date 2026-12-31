@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
 
+  const VERSION = 'v2.21 Twilight of the Arnor';
+  const PARTIES = ['Industrialist', 'Universalists', 'Federalists', 'Populists', 'WarParty', 'Pacifists', 'Technologists', 'Mercantile'];
   const ABILITY_COUNT = 38;
   // Slot -> name, only for the slots matched in docs/SAVE_FORMAT.md.
   const ABILITY_NAMES = {
@@ -16,14 +18,21 @@
   function parse(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const u32 = o => view.getUint32(o, true);
-    const i32 = o => view.getInt32(o, true);
-    const f32 = o => view.getFloat32(o, true);
+    // Every byte the parser reads is marked in `seen`, so tools/diff.js can report changes in bytes it doesn't read.
+    const seen = new Uint8Array(bytes.length);
+    const mark = (o, n) => { seen.fill(1, o, o + n); return o; };
+    const u16 = o => view.getUint16(mark(o, 2), true);
+    const u32 = o => view.getUint32(mark(o, 4), true);
+    const i32 = o => view.getInt32(mark(o, 4), true);
+    const f32 = o => view.getFloat32(mark(o, 4), true);
+    const check = (ok, text) => { if (!ok) throw new Error(text); };
+    const percent = (v, text) => { check(v >= 0 && v <= 100, `${text} is ${v}, not a percentage`); return v; };
     const latin1 = new TextDecoder('latin1');
 
     function str(o) {
       const length = u32(o);
       if (length > 100000 || o + 4 + length > bytes.length) throw new Error('Bad string length at 0x' + o.toString(16));
+      mark(o + 4, length);
       return { value: latin1.decode(bytes.subarray(o + 4, o + 4 + length)), end: o + 4 + length };
     }
 
@@ -70,7 +79,24 @@
     }
 
     const improvements = rules('ImprovementDB');
+    const improvementNames = new Set(improvements.map(r => r.S_InternalName));
     const game = find('Game', 0);
+    const planetsAt = find('Planets', game);
+    let version = null;
+    for (let o = game; o < planetsAt && !version; o++) {
+      if (bytes[o] !== 0x76 || bytes[o + 1] < 0x30 || bytes[o + 1] > 0x39 || bytes[o + 2] !== 0x2E) continue;
+      const length = view.getUint32(o - 4, true);
+      if (length > 100) continue;
+      const text = latin1.decode(bytes.subarray(o, o + length));
+      if (text.endsWith('Twilight of the Arnor')) { version = text; mark(o - 4, 4 + length); }
+    }
+    check(version === VERSION, `The save is from "${version}"; the parser is checked only on "${VERSION}"`);
+
+    // One entry per home planet: int 1, sector x, sector y, two floats. An entry with int 0 ends the list.
+    const influenceMap = [];
+    for (let o = find('ZOC Map', game) + 32; u32(o) === 1; o += 16) {
+      influenceMap.push({ sectorX: u16(o + 4), sectorY: u16(o + 6), value: f32(o + 8), radius: f32(o + 12) });
+    }
     const planetSection = records('Planets', game, 'Stars');
     const starSection = records('Stars', planetSection.end, 'Anomalies');
     const civSection = records('Civs', starSection.end, 'Colonies');
@@ -79,14 +105,16 @@
 
     // A planet's improvements follow the last text 'Testing123' in its record: a count, then name and number built. 0 = not built.
     function built(r) {
-      const mark = 'Testing123';
-      for (let o = r.start + r.size - mark.length - 4; o >= r.start; o--) {
+      const tag = 'Testing123';
+      for (let o = r.start + r.size - tag.length - 4; o >= r.start; o--) {
         let k = 0;
-        while (k < mark.length && bytes[o + k] === mark.charCodeAt(k)) k++;
-        if (k < mark.length) continue;
+        while (k < tag.length && bytes[o + k] === tag.charCodeAt(k)) k++;
+        if (k < tag.length) continue;
         const list = {};
-        let p = o + mark.length + 4;
-        for (let n = u32(p - 4); n > 0; n--) { const s = str(p); list[s.value] = u32(s.end); p = s.end + 4; }
+        let p = o + tag.length + 4;
+        for (let n = u32(p - 4); n > 0; n--) { const s = str(p); list[s.value] = u32(s.end); p = s.end + 4;
+          check(s.value === 'None' || improvementNames.has(s.value), 'Unknown improvement on a planet: ' + s.value);
+        }
         return list;
       }
       return {};
@@ -108,13 +136,17 @@
       for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(party + 0xBCE8 + 4 * k));
       let end = party;
       while (bytes[end]) end++;
+      const partyName = latin1.decode(bytes.subarray(mark(party, end - party), end));
+      check(PARTIES.includes(partyName), `${text[0]}: "${partyName}" is not a political party`);
+      const sliders = i32(party - 88) + i32(party - 84) + i32(party - 80);
+      check(sliders >= 97 && sliders <= 100, `${text[0]}: the spending sliders add up to ${sliders}`);
       return {
         id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
         race: race.value, traits: traits.value, researchAdvantage: advantage.value,
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
-        taxRate: i32(party - 76), capacity: i32(party - 72), unknown40: i32(party - 68),
-        party: latin1.decode(bytes.subarray(party, end)), abilities,
+        taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
+        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities,
       };
     });
 
@@ -123,9 +155,17 @@
       production: i32(r.start + 32), researchSpending: i32(r.start + 108),
       owner: i32(r.start + 24), planet: i32(r.start + 28),
     }));
+    for (const c of colonies) {
+      const planet = planets.find(p => p.id === c.planet);
+      check(planet && planet.owner === c.owner && civs[c.owner], `A colony on planet ${c.planet} doesn't match its planet's owner`);
+      check(planet.improvements.CapitalCity || planet.improvements.InitialColony, planet.name + ' has no capital or colony building');
+      percent(c.approval, planet.name + ' approval');
+    }
     const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
 
-    return { year: i32(game + 0x5C + 16), planets, stars, civs, colonies, ships, improvements };
+    const raw = { bytes, seen, sections: { Planets: planetSection.list, Stars: starSection.list, Civs: civSection.list,
+      Colonies: colonySection.list, Ships: shipSection.list } };
+    return { version, year: i32(game + 0x5C + 16), influenceMap, planets, stars, civs, colonies, ships, improvements, raw };
   }
 
   const api = { parse, ABILITY_NAMES };

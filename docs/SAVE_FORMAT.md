@@ -35,8 +35,7 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 | −80 | research spending % | confirmed (34) |
 | −76 | tax rate % | confirmed (33, 50) |
 | −72 | production capacity % | confirmed (67, 80) |
-| −68 | unknown: 40 for all 7 civs | |
-| +0xBC50 | 38 ints, unknown | |
+| +0xBBCA | income total, see `FORMULAS.md` | inferred |
 | +0xBCE8 | 38 ability bonuses | see below |
 
 ### Ability slots
@@ -57,7 +56,6 @@ The slot number is the `AbilityType` of the improvements in the save's rules, wh
 | +24 | owner civ | inferred, 6/6 |
 | +28 | planet id | inferred, 6/6 |
 | +32 | production in use | inferred, see `FORMULAS.md` |
-| +92 | unknown: 74 on Earth at both tax rates | |
 | +108 | research spending, bc | inferred: the only part of Earth's spending |
 
 ## ZOC Map

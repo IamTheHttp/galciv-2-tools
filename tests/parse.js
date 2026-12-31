@@ -5,10 +5,17 @@ const turn1 = path.join(__dirname, '../local-data/saves/turn1.sav');
 const files = process.argv.length > 2 ? process.argv.slice(2) : [turn1];
 for (const file of files) {
   const s = parse(fs.readFileSync(file));
-  console.log(`${path.basename(file)}: year ${s.year}, ${s.planets.length} planets, ${s.stars.length} stars, ${s.ships.length} ships`);
+  console.log(`${path.basename(file)}: ${s.version}, year ${s.year}, ${s.planets.length} planets, ${s.stars.length} stars, ${s.ships.length} ships`);
   console.table(s.civs.map(({ abilities, traits, homePlanet, homeStar, shortName, leader, ...c }) => c));
   console.table(s.colonies.map(c => ({ ...c, planet: s.planets.find(p => p.id === c.planet).name, owner: s.civs[c.owner].shortName })));
   console.log('Your abilities:', s.civs[0].abilities.map((v, k) => v && `${ABILITY_NAMES[k] || 'slot ' + k} ${v}`).filter(Boolean).join(', '));
+  for (const p of s.planets.filter(x => x.owner >= 0)) console.log(`${p.name}:`, p.improvements);
+  console.table(s.influenceMap);
+  for (const [name, list] of Object.entries(s.raw.sections)) {
+    let size = 0, read = 0;
+    for (const r of list) { size += r.size; for (let o = r.start; o < r.start + r.size; o++) read += s.raw.seen[o]; }
+    console.log(`${name}: the parser reads ${read} of ${size} bytes (${(100 * read / size).toFixed(1)}%)`);
+  }
   for (const c of s.colonies) {
     const p = s.planets.find(x => x.id === c.planet);
     assert.strictEqual(p.owner, c.owner);
