@@ -1,7 +1,8 @@
 # GalCiv II Empire Viewer
 
 Shows your colonies from a Galactic Civilizations II: Twilight of the Arnor save. Open `index.html` in a browser and drop a
-save on it; nothing is uploaded.
+save on it; nothing is uploaded. *Watch save folder…* (Edge or Chrome) loads the newest save by itself, also the
+autosave of each turn.
 
 ## Develop
 `python3 build.py` builds `index.html` from `src/`. Edit `src/`, then rebuild and commit both.

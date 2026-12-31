@@ -34,6 +34,8 @@ main { padding: 14px 16px 30px; max-width: 1200px; }
 #error:empty { display: none; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+#watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+#watch.on { color: var(--green); border-color: var(--green); }
 select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
@@ -58,7 +60,9 @@ body.over #drop { border-color: var(--accent); }
 <header>
   <h1>GalCiv II Empire Viewer</h1>
   <span id="game" class="muted"></span>
-  <label class="file right">Open save<input type="file" id="file" accept=".sav,.SAV"></label>
+  <span id="status" class="right muted" role="status"></span>
+  <button id="watch" type="button" title="Pick the game's save folder. The newest save loads by itself, also the autosave of each turn. Needs Edge or Chrome.">Watch save folder…</button>
+  <label class="file">Open save<input type="file" id="file" accept=".sav,.SAV"></label>
 </header>
 <main>
   <p id="error" role="alert"></p>
@@ -508,6 +512,58 @@ function load(buffer) {
 const open = async file => { if (file) load(await file.arrayBuffer()); };
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
 $('try').onchange = render;
+
+// Folder watching (Edge, Chrome): loads the newest save when it is the same on two checks, so the game has finished writing it.
+let watching = null;
+async function newestSave(dir) {
+  let newest = null;
+  for await (const entry of dir.values()) {
+    if (entry.kind !== 'file' || !/\.sav$/i.test(entry.name) || /^PreviousAutoSave\./i.test(entry.name)) continue;
+    const f = await entry.getFile();
+    if (!newest || f.lastModified > newest.lastModified) newest = f;
+  }
+  return newest;
+}
+async function watch(dir) {
+  const me = watching = {}, wait = ms => new Promise(r => setTimeout(r, ms));
+  let seen = '', loaded = '';
+  $('watch').textContent = 'Stop watching';
+  $('watch').className = 'on';
+  while (watching === me) {
+    try {
+      const f = await newestSave(dir), now = f ? [f.name, f.lastModified, f.size].join('|') : '';
+      if (watching !== me) return;
+      if (!f) $('status').textContent = `${dir.name}: no saves yet`;
+      else if (now !== loaded && now === seen) {
+        const buffer = await f.arrayBuffer();
+        if (watching !== me) return;
+        load(buffer);
+        loaded = now;
+      }
+      if (f && now === loaded) $('status').textContent = `${f.name} · ${new Date(f.lastModified).toLocaleTimeString()}`;
+      seen = now;
+    } catch (e) {
+      if (watching !== me) return;
+      $('status').textContent = `Can't read ${dir.name}, trying again: ${e.message}`;
+    }
+    await wait(seen === loaded ? 3000 : 1000);
+  }
+}
+$('watch').onclick = async () => {
+  if (watching) {
+    watching = null;
+    $('watch').textContent = 'Watch save folder…';
+    $('watch').className = $('status').textContent = '';
+    return;
+  }
+  if (!window.showDirectoryPicker) { $('status').textContent = 'Watching a folder needs Edge or Chrome.'; return; }
+  let dir;
+  try { dir = await showDirectoryPicker({ id: 'gc2saves' }); } catch (e) {
+    if (e.name !== 'AbortError') $('status').textContent = e.message;
+    return;
+  }
+  watch(dir);
+};
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files[0]); });
