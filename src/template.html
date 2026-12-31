@@ -74,7 +74,7 @@ body.over #drop { border-color: var(--accent); }
 'use strict';
 const $ = id => document.getElementById(id);
 const billions = millions => (millions / 1000).toFixed(3) + ' B';
-const SMALL = 2500;
+const range = (a, b) => a === b ? `${a}` : `${a}–${b}`;
 const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}${b.count > 1 ? ' × ' + b.count : ''}: ${b[key]}`).join('\n');
 const COLUMNS = [
   { key: 'name', label: 'Colony' },
@@ -85,9 +85,9 @@ const COLUMNS = [
   { key: 'research', label: 'Research', title: r => list(r, 'research') },
   { key: 'approval', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
     title: () => 'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2' },
-  { key: 'growth', label: 'Growth', text: r => r.population >= r.max ? 'full' : `+${r.growth} M${r.population < SMALL ? '~' : ''}`,
-    title: r => r.population < SMALL ? 'Below 2.5 B: 3% of the population, at least 5 M (not confirmed)' : '' },
-  { key: 'turns', label: 'Turns to max', text: r => r.turns === Infinity ? 'never' : r.turns ? r.turns + '~' : '–',
+  { key: 'growth', label: 'Growth', text: r => r.population >= r.max ? 'full' : `+${range(r.growth, r.growthFast)} M${r.growth === r.growthFast ? '' : '~'}`,
+    title: r => r.growth === r.growthFast ? '' : 'A small colony grows 3–5% a turn, times the approval effect. The rate changes from turn to turn.' },
+  { key: 'turns', label: 'Turns to max', text: r => r.turns === Infinity ? 'never' : r.turnsSlow ? range(r.turns, r.turnsSlow) + '~' : '–',
     title: () => 'If approval stays the same. Approval falls when the population grows.' },
 ];
 let save = null, sort = { key: 'population', down: true };
@@ -129,7 +129,7 @@ function render() {
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);
   const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: billions(sum('population')), max: sum('max') / 1000 + ' B',
-    industry: sum('industry'), research: sum('research'), growth: `+${sum('growth')} M${rows.some(r => r.population < SMALL) ? '~' : ''}` };
+    industry: sum('industry'), research: sum('research'), growth: `+${range(sum('growth'), sum('growthFast'))} M${rows.some(r => r.growth !== r.growthFast) ? '~' : ''}` };
   $('total').replaceChildren(...COLUMNS.map(c => el('td', totals[c.key] ?? '')));
 }
 function load(buffer) {

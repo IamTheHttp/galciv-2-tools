@@ -49,7 +49,7 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 |---|---|---|
 | 1 | Tax revenue | F: base × √population × (1 + planet economy) × (1 + race economy) × (1 + government) × tax effect. Tax effect: 20% → 22.16%, 40% → 42.7%, 60% → 61.8%, 80% → 80.8%. Base × √population = 45–62 at 8 billion; what sets it is unknown |
 | 2 | Approval | W (Dread Lords, Dark Avatar): (morale ability + base × improvements + planet bonuses + quality − debt − tax rate^1.02 or more) / 200; base falls from 100 to 10 at 25 billion. F has another version |
-| 3 | Population growth | see below; open: the base between 106 and 8000 million |
+| 3 | Population growth | see below; open: what sets the 3-5% of a small colony |
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
 | 5 | Tourism | M: galaxy population × your share of the galaxy's influence |
 | 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
@@ -81,10 +81,13 @@ With the capital's 25% and each race's economy bonus, base × √population is:
 Mars on `mars.sav`: 16 = 6 research + 10 maintenance of the Initial Colony; the 6 social points aren't in it, which fits an
 empty queue. Earth: 24 = 12 research + 12 social.
 
-### Population growth: fits every planet with a known start
+### Population growth: exact at 8000 million, a range for small colonies
 Per turn, in millions: floor(floor(base × (1 + growth bonus)) × approval effect).
-- base = 75 at 8000 million, 5 at 100-106 million. In between, the lead's 3% of the population isn't checked. The 5 is a
-  minimum (the player's idea) or 5% of the population: at 120 million and more the two differ.
+- base = 3-5% of the population, at most 75. The rate changes from turn to turn; what sets it isn't known. A large planet is
+  always at 75. Mars at 79% approval, read in the game: 100, 106, 112, 117, 120, so the rates are 5.0-5.9%, 4.8-5.6%,
+  3.6-4.4% and 2.6-3.4%. A minimum of 5 and a fixed 5% both fail at 117 (+3).
+- AI colonies on their first turn, if they start at 100: Wisp +3, Kona +5, XTR-17 +6. So the rate doesn't simply fall with
+  the colony's age.
 - approval effect: 41-75% → × 1, 76-99% → × 1.25, 100% → × 2.
 
 | Planet | Population | Approval | Growth bonus | Growth |
@@ -94,8 +97,6 @@ Per turn, in millions: floor(floor(base × (1 + growth bonus)) × approval effec
 | Altaria, Arcea, Iconia | 8000 | 92, 91, 80 | 0 | 93 |
 | Drengi | 8000 | 80 | 5 | 97 |
 | Toria | 8000 | 95 | 20 | 112 |
-| Mars | 100 | 79 | 0 | 6 |
-| Mars | 106 | 79 | 0 | 6 (read in the game) |
 
 Not checked: approval of 0-40%, and growth at the population limit.
 
