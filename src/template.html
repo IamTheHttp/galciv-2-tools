@@ -59,6 +59,7 @@ body.over #drop { border-color: var(--accent); }
 [hidden] { display: none !important; }
 tbody td:first-child { white-space: nowrap; }
 @media (max-width: 1400px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
+@media (max-width: 1150px) { main { padding: 10px 8px 24px; } th button, td { padding: 6px 3px; } body { font-size: 12px; } .pop { min-width: 0; } }
 @media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
 </style>
 </head>
@@ -132,6 +133,11 @@ const COLUMNS = [
       ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
   { key: 'turns', label: 'Turns to max', text: r => r.turns === Infinity ? 'never' : r.turns ? r.turns + '~' : '–',
     title: () => 'With average luck, at the same tax rate and buildings. Approval falls when the population grows, and that is counted.' },
+  { key: 'baseInfluence', label: 'Base influence', text: r => r.baseInfluence.toFixed(1),
+    title: r => `${r.baseInfluence > 25 ? 'Capital 25 + p' : 'P'}opulation ${(r.baseInfluence % 25).toFixed(1)}.\nA +10% building adds ${(r.baseInfluence / 10).toFixed(1)}.` },
+  { key: 'influence', label: 'Influence', text: r => r.influence.toFixed(1),
+    title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`),
+      `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
 ];
 let save = null, sort = { key: 'population', down: true };
 
@@ -186,7 +192,7 @@ function render() {
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);
   const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: billions(sum('population')), max: rows.reduce((a, r) => a + Math.min(r.max, r.stop), 0) / 1000 + ' B',
-    industry: sum('industry'), research: sum('research'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
+    baseInfluence: sum('baseInfluence').toFixed(1), influence: sum('influence').toFixed(1), industry: sum('industry'), research: sum('research'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...COLUMNS.map(c => el('td', totals[c.key] ?? '')));
 }
 function load(buffer) {

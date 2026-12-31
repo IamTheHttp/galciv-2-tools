@@ -97,6 +97,14 @@ for (let k = 1; k < 6; k++) for (const r of colonies(latest, k)) {
 }
 assert.deepStrictEqual(bonusParts(latest, 0, 4), { technology: 0, resource: 'Happy Gas', count: 1, resources: 5, rest: 0 });
 assert.deepStrictEqual(bonusParts(latest, 0, 0), { technology: 0, resource: 'Black Platinum', count: 0, resources: 0, rest: 10 });
+// Influence: the map stores radius = points^0.75, and it was updated after the last change of population on these saves.
+for (const f of ['quick', 'auto-8943', 'auto-9372']) {
+  const x = load(f + '.sav');
+  for (const r of colonies(x, 0)) {
+    const p = x.planets.find(k => k.id === r.id), e = x.influenceMap.find(k => k.owner === 0 && k.tileX === Math.floor(p.x / 100) && k.tileY === Math.floor(p.y / 100));
+    assert(Math.abs((r.influence + r.civInfluence) ** 0.75 - e.radius) < 0.001, `${f} ${r.name} influence`);
+  }
+}
 const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);

@@ -63,7 +63,7 @@
   }
 
   // The parts of a civilization's bonus. rest: race, political party and Mining modules, which the save doesn't separate.
-  const RESOURCE_BONUS = 5, RESOURCE_OF = { 0: 3, 4: 4 };
+  const RESOURCE_BONUS = 5, RESOURCE_OF = { 0: 3, 4: 4, 9: 1 };
   function bonusParts(save, owner, slot) {
     const civ = save.civs[owner], type = save.resourceTypes.find(t => t.id === RESOURCE_OF[slot]);
     const count = save.resources.filter(r => r.owner === owner && type && r.type === type.id).length;
@@ -72,10 +72,23 @@
   }
 
   // One row per colony of a civilization. approval: a lower limit to try; taxRate: a rate to try.
+  // Influence (exe 0x527B40, 0x462B90): a capital starts with 25. Each planet also gets the civilization's part, from the
+  // total of all its planets, added up in planet order.
+  const baseInfluence = (population, capital) => (capital ? 25 : 0) + (Math.floor(population / 1000) + 1) ** 0.7;
+  function civInfluence(own, ability) {
+    let total = 0;
+    for (const points of own) {
+      const v = Math.floor(points + total ** 0.3);
+      total += v + Math.floor(v * ability / 100);
+    }
+    return (10 * total) ** 0.3;
+  }
+
   function colonies(save, owner, approval = 0, taxRate = save.civs[owner].taxRate) {
     const civ = save.civs[owner], civEconomy = civ.abilities[0], civMorale = Math.max(0, civ.abilities[4]);
     const economyParts = bonusParts(save, owner, 0), moraleParts = bonusParts(save, owner, 4);
-    return save.colonies.filter(c => c.owner === owner).map(c => {
+    const influenceParts = bonusParts(save, owner, 9), civInfluenceBonus = Math.max(0, civ.abilities[9]);
+    const rows = save.colonies.filter(c => c.owner === owner).map(c => {
       const planet = save.planets.find(p => p.id === c.planet);
       const built = planet.tiles.filter(t => t.finished).map(t => ({ tile: t, rule: save.improvements[t.rule] }));
       const factor = (b, key) => (TILE_BONUS[key] || []).includes(b.tile.bonusKind) ? b.tile.multiplier : 1;
@@ -97,7 +110,9 @@
       };
       const mining = save.miningBases.filter(b => b.planet === planet.id && b.owner === owner && b.kind === 4).map(b => ({ name: b.name, value: b.value, ...mined(b, planet) }));
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
-      return { name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), 
+      const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
+      return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
+        name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), 
         industry: sum('Industry') + mining.reduce((a, b) => a + b.industry, 0), mining, research: sum('Research'),
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor76: taxFor(76), taxFor100: taxFor(100),
@@ -105,11 +120,13 @@
         baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), economy: b.rule.EconomicBonus || 0,
-          morale: b.rule.MoraleBonus || 0, growth: b.rule.PopulationGrowthBonus || 0, food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
+          morale: b.rule.MoraleBonus || 0, influence: b.rule.PrestigeBonus || 0, growth: b.rule.PopulationGrowthBonus || 0, food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
+    const shared = civInfluence([...rows].sort((a, b) => a.id - b.id).map(r => r.influence), civInfluenceBonus);
+    return rows.map(r => ({ ...r, civInfluence: shared }));
   }
 
-  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, colonies };
+  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

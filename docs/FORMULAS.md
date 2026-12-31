@@ -61,6 +61,7 @@ Points (exe 0x527B40):
 - The total (0x462B90) adds each planet's points, cut to a whole number, plus the ability % of them once more. While it adds
   up, a planet's civ part uses the running total. The factor 10 grows by a value from 0x463CE0 (not identified; 0 for you).
 - Turn 1, Earth: (25 + 9^0.7) x 1.6 + 6.49 = 53.9; the tooltip shows 53.
+- The page shows base + population as *Base influence* and own as *Influence*; the civ part is in the tooltip.
 - In the exe, not seen on a save: x1.5 (an event for one building), x2 and x0.5 (galaxy events), cap at 500.
 
 Map (0x745320), with d in tiles:
