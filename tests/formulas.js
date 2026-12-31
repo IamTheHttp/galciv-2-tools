@@ -82,7 +82,7 @@ assert.deepStrictEqual(colonies(quick, 0).map(r => [r.stop, r.turns < 100]), [[2
 const tryRate = colonies(quick, 0, undefined, 39);
 assert.deepStrictEqual(tryRate.map(r => [r.approval, r.income]), [[66, 37], [72, 3]]);
 assert.deepStrictEqual(colonies(quick, 0, undefined, 33), colonies(quick, 0));
-for (const r of colonies(quick, 0)) for (const [wanted, rate] of [[76, r.taxFor76], [100, r.taxFor100]]) {
+for (const r of colonies(quick, 0)) for (const [wanted, rate] of [[50, r.taxFor50], [76, r.taxFor76], [100, r.taxFor100]]) {
   const at = t => colonies(quick, 0, 0, t).find(x => x.name === r.name).approval;
   assert(at(rate) >= wanted && at(rate + 1) < wanted, `${r.name} tax for ${wanted}%`);
 }

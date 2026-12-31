@@ -80,7 +80,7 @@ tbody td:first-child { white-space: nowrap; }
         <option value="">current approval</option><option value="76">at least 76% approval</option><option value="100">100% approval</option>
       </select></label>
       <label>Try tax rate <input id="rate" type="number" min="0" max="100" step="1"> %</label>
-      <span class="goals">All colonies at <button id="goal76" type="button"></button> <button id="goal100" type="button"></button></span>
+      <span class="goals">All colonies at <button id="goal50" type="button"></button> <button id="goal76" type="button"></button> <button id="goal100" type="button"></button></span>
       <span id="change" class="amber" role="status"></span>
       <span class="muted">~ = estimate</span>
     </div>
@@ -517,7 +517,7 @@ tbody td:first-child { white-space: nowrap; }
         name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), 
         industry: sum('Industry') + mining.reduce((a, b) => a + b.industry, 0), mining, research: sum('Research'),
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
-        baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor76: taxFor(76), taxFor100: taxFor(100),
+        baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
         growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0 }, 1), average: gain(1),
         baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
@@ -597,7 +597,7 @@ function render() {
   const tried = $('try').value, rows = GC2Formulas.colonies(save, 0, tried ? Number(tried) : undefined, typed), whatIf = typed !== own;
   $('rate').placeholder = own;
   $('rate').className = whatIf ? 'on' : '';
-  for (const [id, key, goal] of [['goal76', 'taxFor76', '76%+'], ['goal100', 'taxFor100', '100%']]) {
+  for (const [id, key, goal] of [['goal50', 'taxFor50', '50%+'], ['goal76', 'taxFor76', '76%+'], ['goal100', 'taxFor100', '100%']]) {
     const low = rows.reduce((a, r) => r[key] < a[key] ? r : a), button = $(id), best = low[key];
     button.textContent = `${goal}: ${best < 0 ? 'not possible' : best + '% tax'}`;
     button.disabled = best < 0;

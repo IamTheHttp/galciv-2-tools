@@ -80,7 +80,7 @@ tbody td:first-child { white-space: nowrap; }
         <option value="">current approval</option><option value="76">at least 76% approval</option><option value="100">100% approval</option>
       </select></label>
       <label>Try tax rate <input id="rate" type="number" min="0" max="100" step="1"> %</label>
-      <span class="goals">All colonies at <button id="goal76" type="button"></button> <button id="goal100" type="button"></button></span>
+      <span class="goals">All colonies at <button id="goal50" type="button"></button> <button id="goal76" type="button"></button> <button id="goal100" type="button"></button></span>
       <span id="change" class="amber" role="status"></span>
       <span class="muted">~ = estimate</span>
     </div>
@@ -153,7 +153,7 @@ function render() {
   const tried = $('try').value, rows = GC2Formulas.colonies(save, 0, tried ? Number(tried) : undefined, typed), whatIf = typed !== own;
   $('rate').placeholder = own;
   $('rate').className = whatIf ? 'on' : '';
-  for (const [id, key, goal] of [['goal76', 'taxFor76', '76%+'], ['goal100', 'taxFor100', '100%']]) {
+  for (const [id, key, goal] of [['goal50', 'taxFor50', '50%+'], ['goal76', 'taxFor76', '76%+'], ['goal100', 'taxFor100', '100%']]) {
     const low = rows.reduce((a, r) => r[key] < a[key] ? r : a), button = $(id), best = low[key];
     button.textContent = `${goal}: ${best < 0 ? 'not possible' : best + '% tax'}`;
     button.disabled = best < 0;
