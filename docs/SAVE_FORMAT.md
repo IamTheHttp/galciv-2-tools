@@ -1,0 +1,53 @@
+# Save format: Twilight of the Arnor v2.21
+
+Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
+
+- **String:** u32 length, then the bytes, no terminator.
+- **Section:** name padded with zeros to 16 bytes, int 0, u32 record count, then each record as u32 size + bytes.
+  Planets → Stars → Anomalies, Civs → Colonies → RallyPoints and Ships → Fleets each end exactly where the next begins.
+- Unused bytes can hold leftover memory (text fragments, pointers).
+- The first 5 MB hold the rules: techs, improvements, ship components, events, parties and one tech tree per race.
+
+"Confirmed" = equal to the value the player read in the game. "Inferred" = fits the save only.
+
+## Game
+| Offset | Field | Status |
+|---|---|---|
+| section + 0x6C | year | confirmed (2227) |
+
+## Planets (offsets after the name string at record + 4)
+| Offset | Field | Status |
+|---|---|---|
+| +0 | planet id | inferred: matches the colonies' planet id, 6/6 |
+| +4 | owner civ, −1 = none | inferred: matches the colonies' owner, 6/6 |
+| +28, +32 | x, y (floats) | inferred |
+
+## Civs
+Record + 16: 15 strings (name, short name, leader, home planet, home star, images, videos, race key), int, race, 2 ints,
+trait text, 14 ints (colours and others), research advantage, then the treasury (confirmed, 3000).
+The party name is at treasury + 0x4F2C. Offsets from the party name:
+
+| Offset | Field | Status |
+|---|---|---|
+| −88, −84 | military and social spending %, order unknown | values confirmed |
+| −80 | research spending % | confirmed (34) |
+| −76 | tax rate % | value confirmed (33) |
+| −72 | production capacity % | confirmed (67) |
+| −68 | unknown: 40 for all 7 civs | |
+| +0xBC50 | 38 ints, unknown | |
+| +0xBCE8 | 38 ability bonuses | see below |
+
+### Ability slots
+Names come from the element order in `RaceConfig.xml` (github.com/StarControlGalCiv/GalCiv2StarControl) and are inferred.
+Support: signs match the trait texts for slot 11 Diplomacy (Terran +, Drengin −, Yor −) and slot 3 Speed (Arcean −);
+Terran values 0 Economics 10, 3 Speed 10, 9 Influence 10, 11 Diplomacy 30 and 19 Trade routes 1 match community guides.
+Slots 5, 6 and 7 are morale and the production bonuses in an unknown order. Terran 10 Trade is 75; a guide says 25.
+
+## Colonies
+| Offset | Field | Status |
+|---|---|---|
+| +0 | population, millions | confirmed (8000 = 8.0 billion) |
+| +12 | tax revenue, bc | value confirmed (31) |
+| +16 | allocated spending, bc | value confirmed (5) |
+| +24 | owner civ | inferred, 6/6 |
+| +28 | planet id | inferred, 6/6 |

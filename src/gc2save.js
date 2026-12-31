@@ -1,0 +1,97 @@
+// Reads a Galactic Civilizations II: Twilight of the Arnor save. Layout: docs/SAVE_FORMAT.md.
+(function (root) {
+  'use strict';
+
+  const ABILITY_COUNT = 38;
+  // Slot -> name, only for the slots matched in docs/SAVE_FORMAT.md.
+  const ABILITY_NAMES = {
+    0: 'Economics', 1: 'Weapons', 2: 'Defense', 3: 'Speed', 4: 'Population growth', 8: 'Research',
+    9: 'Influence', 10: 'Trade', 11: 'Diplomacy', 12: 'Hit points', 13: 'Repair', 14: 'Sensors',
+    15: 'Espionage', 16: 'Soldiering', 17: 'Interest rates', 18: 'Planet quality', 19: 'Trade routes',
+    22: 'Range', 23: 'Luck', 24: 'Courage', 25: 'Creativity', 27: 'Loyalty', 28: 'Logistics',
+    29: 'Miniaturization',
+  };
+
+  function parse(buffer) {
+    const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u32 = o => view.getUint32(o, true);
+    const i32 = o => view.getInt32(o, true);
+    const f32 = o => view.getFloat32(o, true);
+    const latin1 = new TextDecoder('latin1');
+
+    function str(o) {
+      const length = u32(o);
+      if (length > 100000 || o + 4 + length > bytes.length) throw new Error('Bad string length at 0x' + o.toString(16));
+      return { value: latin1.decode(bytes.subarray(o + 4, o + 4 + length)), end: o + 4 + length };
+    }
+
+    // A section starts with its name, padded with zeros to 16 bytes.
+    function find(name, from) {
+      outer: for (let o = from; o + 24 <= bytes.length; o++) {
+        for (let k = 0; k < 16; k++) if (bytes[o + k] !== (k < name.length ? name.charCodeAt(k) : 0)) continue outer;
+        return o;
+      }
+      throw new Error('Section not found: ' + name);
+    }
+
+    // Section: name[16], int 0, record count, then per record its size and its bytes.
+    function records(name, from, next) {
+      const start = find(name, from), count = u32(start + 20), list = [];
+      let p = start + 24;
+      for (let k = 0; k < count; k++) {
+        const size = u32(p);
+        if (p + 4 + size > bytes.length) throw new Error(name + ' record ' + k + ' passes the end of the file');
+        list.push({ start: p + 4, size });
+        p += 4 + size;
+      }
+      if (find(next, p) !== p) throw new Error(name + ' does not end at ' + next);
+      return { list, end: p };
+    }
+
+    const game = find('Game', 0);
+    const planetSection = records('Planets', game, 'Stars');
+    const starSection = records('Stars', planetSection.end, 'Anomalies');
+    const civSection = records('Civs', starSection.end, 'Colonies');
+    const colonySection = records('Colonies', civSection.end, 'RallyPoints');
+    const shipSection = records('Ships', colonySection.end, 'Fleets');
+
+    const planets = planetSection.list.map(r => {
+      const name = str(r.start + 4), e = name.end;
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32) };
+    });
+    const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
+
+    const civs = civSection.list.map((r, id) => {
+      let p = r.start + 16;
+      const text = [];
+      for (let k = 0; k < 15; k++) { const s = str(p); text.push(s.value); p = s.end; }
+      const race = str(p + 4), traits = str(race.end + 8), advantage = str(traits.end + 56);
+      const money = advantage.end, party = money + 0x4F2C;
+      const abilities = [];
+      for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(party + 0xBCE8 + 4 * k));
+      let end = party;
+      while (bytes[end]) end++;
+      return {
+        id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
+        race: race.value, traits: traits.value, researchAdvantage: advantage.value,
+        treasury: i32(money),
+        sliders: [i32(party - 88), i32(party - 84)], research: i32(party - 80),
+        taxRate: i32(party - 76), capacity: i32(party - 72), unknown40: i32(party - 68),
+        party: latin1.decode(bytes.subarray(party, end)), abilities,
+      };
+    });
+
+    const colonies = colonySection.list.map(r => ({
+      population: i32(r.start), taxRevenue: i32(r.start + 12), spending: i32(r.start + 16),
+      owner: i32(r.start + 24), planet: i32(r.start + 28),
+    }));
+    const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
+
+    return { year: i32(game + 0x5C + 16), planets, stars, civs, colonies, ships };
+  }
+
+  const api = { parse, ABILITY_NAMES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GC2Save = api;
+})(typeof self !== 'undefined' ? self : this);
