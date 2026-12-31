@@ -83,6 +83,56 @@
       return table;
     }
 
+    // Records at p, each a size and its bytes.
+    function chain(p, count, name) {
+      const list = [];
+      for (let k = 0; k < count; k++) {
+        const size = u32(p);
+        check(p + 4 + size <= bytes.length, `${name} record ${k} passes the end of the file`);
+        list.push({ start: p + 4, size });
+        p += 4 + size;
+      }
+      return { list, end: p };
+    }
+    function texts(o, count) {
+      const list = [];
+      for (let k = 0; k < count; k++) { const s = str(o); list.push(s.value); o = s.end; }
+      return { list, end: o };
+    }
+
+    const techStart = find('TechDefs', 0);
+    const techs = chain(techStart + 24, u32(techStart + 20), 'TechDefs').list.map((r, k) => {
+      const t = texts(r.start, 8);
+      check(t.end + 236 === r.start + r.size && i32(t.end) === k, `Technology ${k} has an unexpected layout`);
+      return { internalName: t.list[0], name: t.list[1] };
+    });
+    // One tree per civilization, in the order of the Civs section: label, int 0, count, technologies.
+    const treeStart = find('TechTrees', 0);
+    const techTrees = chain(treeStart + 24, u32(treeStart + 20), 'TechTrees').list.map(r => {
+      const label = str(r.start), tree = chain(label.end + 8, u32(label.end + 4), label.value);
+      check(tree.end === r.start + r.size, label.value + ' does not end at its size');
+      return { label: label.value, techs: tree.list.map(t => str(t.start).value) };
+    });
+
+    const typeStart = find('ResourceTypes', 0);
+    const resourceTypes = chain(typeStart + 24, u32(typeStart + 20), 'ResourceTypes').list.map(r => {
+      const t = texts(r.start + 4, 5);
+      return { id: i32(r.start), name: t.list[3], description: t.list[0] };
+    });
+
+    // Modules: five texts with an int before the last one, then 64 ints.
+    const moduleStart = find('SBmodules', 0);
+    const starbaseModules = chain(moduleStart + 24, u32(moduleStart + 20), 'SBmodules').list.map((r, k) => {
+      const t = texts(r.start, 4), kind = str(t.end + 4), at = n => kind.end + 4 * n;
+      check(at(64) === r.start + r.size, `Starbase module ${t.list[0]} has an unexpected size`);
+      check(i32(at(2)) === k, `Starbase module ${t.list[0]} has the number ${i32(at(2))}, not ${k}`);
+      const tech = techs[i32(at(5))], needs = i32(at(15));
+      check(tech, `Starbase module ${t.list[0]} needs an unknown technology`);
+      return { name: t.list[0], internalName: t.list[1], kind: kind.value, tech: tech.internalName, techName: tech.name, needs,
+        value: i32(at(55)), attack: { massDriver: f32(at(58)), beam: f32(at(59)), missile: f32(at(60)) },
+        defense: { armor: f32(at(61)), shields: f32(at(62)), pointDefense: f32(at(63)) } };
+    });
+
     const improvements = rules('ImprovementDB');
     const improvementNames = new Set(improvements.map(r => r.S_InternalName));
     const game = find('Game', 0);
@@ -166,6 +216,12 @@
       check(planet.improvements.CapitalCity || planet.improvements.InitialColony, planet.name + ' has no capital or colony building');
       percent(c.approval, planet.name + ' approval');
     }
+    const resources = records('Resources', planetSection.end, 'AscensionCrystals').list.map(r => {
+      const e = str(r.start + 4).end;
+      return { id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32) };
+    });
+    check(techTrees.length === civs.length, `${techTrees.length} technology trees for ${civs.length} civilizations`);
+    civs.forEach((c, k) => check(techTrees[k].label.endsWith('_' + c.name), `${techTrees[k].label} is not the tree of ${c.name}`));
     const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
 
     const raw = { bytes, seen, sections: { Planets: planetSection.list, Stars: starSection.list, Civs: civSection.list,
@@ -173,7 +229,8 @@
     const difficultyValue = i32(game + 0x74);
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
-    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements, raw };
+    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements,
+      techs, techTrees, resourceTypes, resources, starbaseModules, raw };
   }
 
   const api = { parse, ABILITY_NAMES };
