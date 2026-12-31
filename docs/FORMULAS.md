@@ -68,5 +68,10 @@ With the capital's 25% and each race's economy bonus, base × √population is:
 - Terran 63.3–65.4 at 33% tax and 61.2–62.6 at 50%. No single value fits both, so something is missing.
 - AI civs on `turn1-tax50.sav`: 39.3–40.6 fits 5/5.
 
-### Lead 3: prediction
-Earth at 8000 million, 33% tax, 74% approval: 8075 after one turn.
+### Lead 3 on Earth
+Earth at 8000 million grew to 8075 after one turn, as the lead predicts for 41-75% approval (the player read 8.075 B in the
+game). This checks the 75 million cap at one approval level, not the 3% part, the growth bonuses or the other approval levels.
+
+### Difficulty
+Not read by the parser. Unidentified candidates: Game section +0x74 = 40, and party name +0xBC60 = 0 for the player and 10 for
+the five AI races. The wiki's slider values are 40 for Beginner, 50 for Normal and 80 for Tough.
