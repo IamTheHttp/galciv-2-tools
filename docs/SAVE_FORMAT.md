@@ -56,3 +56,8 @@ Slots 5, 6 and 7 are morale and the production bonuses in an unknown order. Terr
 | +32 | production in use | inferred, see `FORMULAS.md` |
 | +92 | unknown: 74 on Earth at both tax rates | |
 | +108 | research spending, bc | inferred: the only part of Earth's spending |
+
+## ZOC Map
+From section + 0x20, 16 bytes per entry: int 1, two shorts (sector x, y), two floats. There is one entry per home planet
+(sector = planet position / 100, 6/6). The first float, a, is probably influence: a / 1.18625 is a whole number, 6/6 (Earth 160,
+and the game shows 53 IP: 160 / 3 = 53.3, not proven). The second float is (a / 4)^0.75, 6/6, probably a radius.
