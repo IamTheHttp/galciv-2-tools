@@ -24,7 +24,7 @@
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
 header { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; }
 h1 { font-size: 19px; margin: 0; }
-main { padding: 14px 16px 30px; max-width: 1200px; }
+main { padding: 14px 16px 30px; max-width: 1500px; }
 .right { margin-left: auto; }
 .muted { color: var(--muted); }
 .file { display: inline-block; background: var(--accent); color: var(--panel); border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
@@ -36,6 +36,9 @@ main { padding: 14px 16px 30px; max-width: 1200px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
 #watch.on { color: var(--green); border-color: var(--green); }
+.goals button { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+.goals button.on { color: var(--amber); border-color: var(--amber); }
+.goals button:disabled { color: var(--muted); cursor: help; }
 #rate { font: inherit; width: 64px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #rate.on, select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -54,6 +57,8 @@ td:first-child { font-weight: 600; }
 body.over #drop { border-color: var(--accent); }
 [title] { cursor: help; }
 [hidden] { display: none !important; }
+tbody td:first-child { white-space: nowrap; }
+@media (max-width: 1200px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
 @media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
 </style>
 </head>
@@ -74,6 +79,7 @@ body.over #drop { border-color: var(--accent); }
         <option value="">current approval</option><option value="76">at least 76% approval</option><option value="100">100% approval</option>
       </select></label>
       <label>Try tax rate <input id="rate" type="number" min="0" max="100" step="1"> %</label>
+      <span class="goals">All colonies at <button id="goal76" type="button"></button> <button id="goal100" type="button"></button></span>
       <span id="change" class="amber" role="status"></span>
       <span class="muted">~ = estimate</span>
     </div>
@@ -443,10 +449,16 @@ body.over #drop { border-color: var(--accent); }
       const other = c.approval - whole(approvalNow), extra = c.taxRevenue - Math.floor(tax(c.population, civ.taxRate, economy, save.difficulty.value));
       const exactApproval = approvalOf(c.population, morale, taxRate, planet.quality), exactIncome = tax(c.population, taxRate, economy, save.difficulty.value);
       const approvalAt = p => Math.max(approval, whole(approvalOf(p, morale, taxRate, planet.quality) + other));
+      // The highest tax rate that keeps an approval, -1 if none does.
+      const taxFor = wanted => {
+        let rate = 100;
+        while (rate >= 0 && whole(approvalOf(c.population, morale, rate, planet.quality) + other) < wanted) rate--;
+        return rate;
+      };
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
       return { name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), industry: sum('Industry'), research: sum('Research'),
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, income: Math.floor(exactIncome) + extra, exactIncome,
-        baseMorale: baseMorale(c.population), civMorale, taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval,
+        baseMorale: baseMorale(c.population), civMorale, taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor76: taxFor(76), taxFor100: taxFor(100),
         growth: gain(0), growthFast: gain(2), turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), economy: b.rule.EconomicBonus || 0,
@@ -508,6 +520,14 @@ function render() {
   const tried = $('try').value, rows = GC2Formulas.colonies(save, 0, tried ? Number(tried) : undefined, typed), whatIf = typed !== own;
   $('rate').placeholder = own;
   $('rate').className = whatIf ? 'on' : '';
+  for (const [id, key, goal] of [['goal76', 'taxFor76', '76%+'], ['goal100', 'taxFor100', '100%']]) {
+    const low = rows.reduce((a, r) => r[key] < a[key] ? r : a), button = $(id), best = low[key];
+    button.textContent = `${goal}: ${best < 0 ? 'not possible' : best + '% tax'}`;
+    button.disabled = best < 0;
+    button.className = whatIf && typed === best ? 'on' : '';
+    button.title = `The highest tax rate that keeps every colony at ${goal} approval. ${low.name} sets the limit.` + (best < 0 ? '' : ' Click to try it.');
+    button.onclick = () => { $('rate').value = best; render(); };
+  }
   const total = list => list.reduce((a, r) => a + r.income, 0);
   $('change').textContent = whatIf ? `Income ${total(GC2Formulas.colonies(save, 0))} → ${total(rows)} bc` : '';
   $('try').className = tried ? 'on' : '';

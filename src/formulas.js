@@ -71,10 +71,16 @@
       const other = c.approval - whole(approvalNow), extra = c.taxRevenue - Math.floor(tax(c.population, civ.taxRate, economy, save.difficulty.value));
       const exactApproval = approvalOf(c.population, morale, taxRate, planet.quality), exactIncome = tax(c.population, taxRate, economy, save.difficulty.value);
       const approvalAt = p => Math.max(approval, whole(approvalOf(p, morale, taxRate, planet.quality) + other));
+      // The highest tax rate that keeps an approval, -1 if none does.
+      const taxFor = wanted => {
+        let rate = 100;
+        while (rate >= 0 && whole(approvalOf(c.population, morale, rate, planet.quality) + other) < wanted) rate--;
+        return rate;
+      };
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
       return { name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), industry: sum('Industry'), research: sum('Research'),
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, income: Math.floor(exactIncome) + extra, exactIncome,
-        baseMorale: baseMorale(c.population), civMorale, taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval,
+        baseMorale: baseMorale(c.population), civMorale, taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor76: taxFor(76), taxFor100: taxFor(100),
         growth: gain(0), growthFast: gain(2), turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), economy: b.rule.EconomicBonus || 0,
