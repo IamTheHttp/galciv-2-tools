@@ -76,14 +76,15 @@
         id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
         race: race.value, traits: traits.value, researchAdvantage: advantage.value,
         treasury: i32(money),
-        sliders: [i32(party - 88), i32(party - 84)], research: i32(party - 80),
+        social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: i32(party - 76), capacity: i32(party - 72), unknown40: i32(party - 68),
         party: latin1.decode(bytes.subarray(party, end)), abilities,
       };
     });
 
     const colonies = colonySection.list.map(r => ({
-      population: i32(r.start), taxRevenue: i32(r.start + 12), spending: i32(r.start + 16),
+      population: i32(r.start), approval: i32(r.start + 4), taxRevenue: i32(r.start + 12), spending: i32(r.start + 16),
+      production: i32(r.start + 32), researchSpending: i32(r.start + 108),
       owner: i32(r.start + 24), planet: i32(r.start + 28),
     }));
     const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));

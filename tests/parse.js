@@ -6,7 +6,7 @@ const files = process.argv.length > 2 ? process.argv.slice(2) : [turn1];
 for (const file of files) {
   const s = parse(fs.readFileSync(file));
   console.log(`${path.basename(file)}: year ${s.year}, ${s.planets.length} planets, ${s.stars.length} stars, ${s.ships.length} ships`);
-  console.table(s.civs.map(({ abilities, traits, homePlanet, homeStar, shortName, leader, sliders, ...c }) => ({ ...c, sliders: sliders.join('/') })));
+  console.table(s.civs.map(({ abilities, traits, homePlanet, homeStar, shortName, leader, ...c }) => c));
   console.table(s.colonies.map(c => ({ ...c, planet: s.planets.find(p => p.id === c.planet).name, owner: s.civs[c.owner].shortName })));
   console.log('Your abilities:', s.civs[0].abilities.map((v, k) => v && `${ABILITY_NAMES[k] || 'slot ' + k} ${v}`).filter(Boolean).join(', '));
   for (const c of s.colonies) {
@@ -16,7 +16,7 @@ for (const file of files) {
   }
   if (path.resolve(file) === turn1) {
     const you = s.civs[0], earth = s.colonies[0];
-    assert.deepStrictEqual([s.year, you.treasury, ...you.sliders, you.research, you.taxRate, you.capacity], [2227, 3000, 33, 33, 34, 33, 67]);
+    assert.deepStrictEqual([s.year, you.treasury, you.social, you.military, you.research, you.taxRate, you.capacity], [2227, 3000, 33, 33, 34, 33, 67]);
     assert.deepStrictEqual([earth.population, earth.taxRevenue, earth.spending], [8000, 31, 5]);
     console.log('turn1.sav matches the values read in the game');
   }

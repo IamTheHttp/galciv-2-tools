@@ -29,10 +29,11 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 
 | Offset | Field | Status |
 |---|---|---|
-| −88, −84 | military and social spending %, order unknown | values confirmed |
+| −88 | social spending % | confirmed (30) |
+| −84 | military spending % | confirmed (50) |
 | −80 | research spending % | confirmed (34) |
-| −76 | tax rate % | value confirmed (33) |
-| −72 | production capacity % | confirmed (67) |
+| −76 | tax rate % | confirmed (33, 50) |
+| −72 | production capacity % | confirmed (67, 80) |
 | −68 | unknown: 40 for all 7 civs | |
 | +0xBC50 | 38 ints, unknown | |
 | +0xBCE8 | 38 ability bonuses | see below |
@@ -47,7 +48,11 @@ Slots 5, 6 and 7 are morale and the production bonuses in an unknown order. Terr
 | Offset | Field | Status |
 |---|---|---|
 | +0 | population, millions | confirmed (8000 = 8.0 billion) |
+| +4 | approval % | inferred: 74 at 33% tax, 44 at 50% |
 | +12 | tax revenue, bc | value confirmed (31) |
 | +16 | allocated spending, bc | value confirmed (5) |
 | +24 | owner civ | inferred, 6/6 |
 | +28 | planet id | inferred, 6/6 |
+| +32 | production in use | inferred, see `FORMULAS.md` |
+| +92 | unknown: 74 on Earth at both tax rates | |
+| +108 | research spending, bc | inferred: the only part of Earth's spending |
