@@ -160,14 +160,15 @@ tbody td:first-child { white-space: nowrap; }
       return { list, end: p };
     }
 
-    // Mining bases on asteroid fields: the count is stored twice.
+    // Mining bases on asteroid fields: the count, then a second number that can be higher.
     function miningRecords(from) {
       const start = find('AFMiningBases', from), count = u32(start + 20), list = [];
-      if (u32(start + 24) !== count) throw new Error('AFMiningBases has two different counts');
       let p = start + 28;
       for (let k = 0; k < count; k++) {
-        list.push({ start: p + 4, size: u32(p) });
-        p += 4 + u32(p);
+        const size = u32(p);
+        if (p + 4 + size > bytes.length) throw new Error('AFMiningBases record ' + k + ' passes the end of the file');
+        list.push({ start: p + 4, size });
+        p += 4 + size;
       }
       if (find('Civs', p) !== p) throw new Error('AFMiningBases does not end at Civs');
       return list;

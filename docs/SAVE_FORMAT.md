@@ -70,7 +70,7 @@ The slot number is the `AbilityType` of the improvements in the save's rules, wh
 | +108 | research spending, bc | inferred: the only part of Earth's spending |
 
 ## AFMiningBases (after AsteroidFields, before Civs)
-After the 16-byte name: int 0, the count twice, then records. Offsets after the name string at record + 4:
+After the 16-byte name: int 0, the count, a second number (the same or higher; its meaning is unknown), then records. Offsets after the name string at record + 4:
 | Offset | Field | Status |
 |---|---|---|
 | +4 | owner civ | 18/18 near a planet of that civ |
