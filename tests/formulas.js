@@ -1,7 +1,7 @@
 // node tests/formulas.js: checks docs/FORMULAS.md against the turn 1 saves in local-data/saves.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { parse } = require('../src/gc2save.js');
-const { growth, colonies, tax, economyBonus, approvalOf, whole } = require('../src/formulas.js');
+const { bonusParts, growth, colonies, tax, economyBonus, approvalOf, whole } = require('../src/formulas.js');
 const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/saves', n)));
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
@@ -58,11 +58,11 @@ const pick = r => [r.name, r.population, r.max, r.industry, r.research, r.approv
 assert.deepStrictEqual(colonies(turn2, 0).map(pick), [['Earth', 8075, 12000, 24, 24, 74, 75, 75], ['Mars', 106, 8000, 12, 12, 79, 3, 6]]);
 // Earth has a finished factory on a ×4 tile; its lab, and the Entertainment Network on Mars, are not finished.
 const quick = load('quick.sav');
-assert.deepStrictEqual(colonies(quick, 0).map(r => [r.name, r.industry, r.research, r.max]), [['Earth', 40, 24, 12000], ['Mars', 12, 12, 8000]]);
+assert.deepStrictEqual(colonies(quick, 0).map(r => [r.name, r.industry, r.research, r.max]), [['Earth', 40, 24, 12000], ['Mars', 16, 12, 8000]]);
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.civEconomy, r.economy]), [[10, 37.5], [10, 10]]);
-// Tax of every planet of the player on every save. Adding the two bonuses instead gives a wrong value on 5 of the 9.
+// Tax of every planet of the player on every save. Adding the two bonuses instead gives a wrong value on 5 of the 14.
 let taxed = 0, added = 0;
-for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick']) {
+for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick', 'auto-8943', 'auto-9372']) {
   const x = load(f + '.sav');
   for (const r of colonies(x, 0)) {
     const c = x.colonies.find(k => x.planets.find(p => p.id === k.planet).name === r.name), of = bonus => Math.floor(tax(r.population, x.civs[0].taxRate, bonus, x.difficulty.value));
@@ -70,10 +70,11 @@ for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quic
     assert.strictEqual(of(economyBonus(buildings, r.civEconomy)), c.taxRevenue, `${f} ${r.name} tax`);
     added += of(buildings + r.civEconomy) === c.taxRevenue;
     assert.strictEqual(whole(r.exactApproval), c.approval, `${f} ${r.name} approval`);
+    if (x.civs[0].capacity === 100) assert.strictEqual(r.industry, c.production, `${f} ${r.name} industry`);
     taxed++;
   }
 }
-assert.deepStrictEqual([taxed, added], [9, 4]);
+assert.deepStrictEqual([taxed, added], [14, 9]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.stop, r.turns < 100]), [[26620, true], [2500, true]]);
@@ -87,6 +88,15 @@ for (const r of colonies(quick, 0)) for (const [wanted, rate] of [[76, r.taxFor7
 }
 for (const r of colonies(quick, 0)) assert(Math.abs(r.baseMorale + r.addedMorale - r.taxPenalty - r.exactApproval) < 1e-9);
 assert.deepStrictEqual(colonies(quick, 0).map(r => r.addedMorale.toFixed(1)), ['28.2', '15.0']);
+// Mining bases: Mars gets 3 × 4 of 5. An AI civ makes 58.9% of its buildings' industry, and all of the mining: 10/10 planets.
+const latest = load('auto-9372.sav');
+assert.deepStrictEqual(colonies(latest, 0).map(r => [r.name, r.industry, r.mining.map(b => b.industry)]), [['Earth', 40, []], ['Mars', 24, [4, 4, 4]], ['Novaria I', 12, []]]);
+for (let k = 1; k < 6; k++) for (const r of colonies(latest, k)) {
+  const sent = r.mining.reduce((a, b) => a + b.industry, 0), c = latest.colonies.find(x => latest.planets.find(p => p.id === x.planet).name === r.name);
+  assert.strictEqual(Math.trunc((r.industry - sent) * 0.589 + sent), c.production, r.name + ' industry');
+}
+assert.deepStrictEqual(bonusParts(latest, 0, 4), { technology: 0, resource: 'Happy Gas', count: 1, resources: 5, rest: 0 });
+assert.deepStrictEqual(bonusParts(latest, 0, 0), { technology: 0, resource: 'Black Platinum', count: 0, resources: 0, rest: 10 });
 const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);

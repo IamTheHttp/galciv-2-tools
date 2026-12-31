@@ -45,7 +45,8 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 | +0xBBCA | income total: tax of all colonies + other income (tourism) | treasury 3000 to 3063 on `turn2.sav` = 109 − 46 colony spending |
 | +0xBC1E | text: empty or the name of a technology; its meaning is unknown | 4 AI civs on `quick.sav` |
 | end of that text + 0x20 | text: empty on turn 1, then a month (`Jan`) | inferred |
-| end of the month + 0xA2 | 38 ability bonuses | see below |
+| end of the month + 0x0A | 38 bonuses from technologies and events | exe: added into the totals below |
+| end of the month + 0xA2 | 38 ability bonuses, the total (0x4612E0): race + the list above + political party + starbases on resources | see below |
 
 ### Ability slots
 The slot number is the `AbilityType` of the improvements in the save's rules, whose descriptions name it: 2 ship defense,
@@ -66,6 +67,20 @@ The slot number is the `AbilityType` of the improvements in the save's rules, wh
 | +28 | planet id | inferred, 6/6 |
 | +32 | production in use | inferred, see `FORMULAS.md` |
 | +108 | research spending, bc | inferred: the only part of Earth's spending |
+
+## AFMiningBases (after AsteroidFields, before Civs)
+After the 16-byte name: int 0, the count twice, then records. Offsets after the name string at record + 4:
+| Offset | Field | Status |
+|---|---|---|
+| +4 | owner civ | 18/18 near a planet of that civ |
+| +28, +32 | x, y (floats) | fits the mining formula 13/13 |
+| +236, +240 | kind (4 industry), value | value = the module's in the rules |
+| +244 | two texts: this module and the next | |
+| end of the second text + 8 | planet it sends to | fits the mining formula 13/13 |
+
+## Resources
+Offsets after the name string at record + 4: +0 id, +4 owner (-1 none), +28 and +32 x, y, +236 type (1-5, `ResourceTypes`).
+The type is checked on one resource: type 4, Happy Gas, gave the player +5 morale.
 
 ## ZOC Map
 After the 16-byte name: int 0, size, two map sizes (60, 60), then per civilization a count and, per colony, two shorts (the

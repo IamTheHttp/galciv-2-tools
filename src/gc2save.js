@@ -64,6 +64,19 @@
       return { list, end: p };
     }
 
+    // Mining bases on asteroid fields: the count is stored twice.
+    function miningRecords(from) {
+      const start = find('AFMiningBases', from), count = u32(start + 20), list = [];
+      if (u32(start + 24) !== count) throw new Error('AFMiningBases has two different counts');
+      let p = start + 28;
+      for (let k = 0; k < count; k++) {
+        list.push({ start: p + 4, size: u32(p) });
+        p += 4 + u32(p);
+      }
+      if (find('Civs', p) !== p) throw new Error('AFMiningBases does not end at Civs');
+      return list;
+    }
+
     // Rules table: records of named fields, type 8 = int, 11 = float, 15 = text.
     function rules(name) {
       const start = find(name, 0), count = u32(start + 28), table = [];
@@ -238,7 +251,8 @@
       const month = str(news.end + 0x20);
       check(month.value.length <= 10, `${text[0]}: unexpected text before the abilities`);
       for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(month.end + 0xA2 + 4 * k));
-      check(abilities.every(v => Math.abs(v) <= 1000), `${text[0]}: an ability value is out of range`);
+      const earned = abilities.map((v, k) => i32(month.end + 0x0A + 4 * k));
+      check([...abilities, ...earned].every(v => Math.abs(v) <= 1000), `${text[0]}: an ability value is out of range`);
       let end = party;
       while (bytes[end]) end++;
       const partyName = latin1.decode(bytes.subarray(mark(party, end - party), end));
@@ -251,7 +265,7 @@
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
-        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities,
+        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities, earned,
       };
     });
 
@@ -267,8 +281,16 @@
       percent(c.approval, planet.name + ' approval');
     }
     const resources = records('Resources', planetSection.end, 'AscensionCrystals').list.map(r => {
-      const e = str(r.start + 4).end;
-      return { id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32) };
+      const e = str(r.start + 4).end, type = i32(e + 236);
+      check(resourceTypes.some(t => t.id === type), `Resource ${i32(e)}: ${type} is not a resource type`);
+      return { id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), type };
+    });
+    const miningBases = miningRecords(starSection.end).map(r => {
+      const name = str(r.start + 4), e = name.end, next = str(str(e + 244).end);
+      const base = { name: name.value, owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), kind: i32(e + 236), value: i32(e + 240), planet: i32(next.end + 8) };
+      check(civs[base.owner] && base.kind >= 0 && base.kind <= 10 && base.value > 0 && base.value <= 200, `${base.name} is out of range`);
+      check(base.planet === -1 || planets.some(p => p.id === base.planet), `${base.name} sends to planet ${base.planet}, which doesn't exist`);
+      return base;
     });
     check(techTrees.length === civs.length, `${techTrees.length} technology trees for ${civs.length} civilizations`);
     civs.forEach((c, k) => check(techTrees[k].label.endsWith('_' + c.name), `${techTrees[k].label} is not the tree of ${c.name}`));
@@ -280,7 +302,7 @@
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
     return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements,
-      techs, techTrees, resourceTypes, resources, starbaseModules, raw };
+      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, raw };
   }
 
   const api = { parse, ABILITY_NAMES };

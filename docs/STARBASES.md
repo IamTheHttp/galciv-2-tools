@@ -6,7 +6,7 @@ summary of galciv.fandom.com/wiki/Starbase. Nothing here is checked in the game 
 Five types (S): Synthetic Alcohol: influence. Dilithium Crystals: military. Black Platinum: economy. Happy Gas: morale.
 Viscous Goo: research. A starbase on the resource gives +5%; each Mining module adds 5% (S). Terrans have five Mining modules:
 30% in all, if the values add up. The bonus holds for the whole civilization (M), so distance doesn't matter.
-The map has 8 resources in `turn1.sav`. The parser gives their position and owner (-1: none), not their type.
+The map has 8 resources in `turn1.sav`. The parser gives their position, owner (-1: none) and type.
 
 ## Starbases
 - One Constructor builds the starbase; each further Constructor adds one module (M). Not on a parsec with a planet or star (M).

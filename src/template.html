@@ -58,7 +58,7 @@ body.over #drop { border-color: var(--accent); }
 [title] { cursor: help; }
 [hidden] { display: none !important; }
 tbody td:first-child { white-space: nowrap; }
-@media (max-width: 1200px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
+@media (max-width: 1400px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
 @media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
 </style>
 </head>
@@ -94,34 +94,42 @@ const $ = id => document.getElementById(id);
 const billions = millions => (millions / 1000).toFixed(3) + ' B';
 const signed = n => `${n < 0 ? '−' : '+'}${+Math.abs(n).toFixed(1)}%`;
 const range = (a, b) => a === b ? `${a}` : `${a}–${b}`;
+const isFull = r => r.population >= Math.min(r.max, r.stop);
 const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${b[key]}${b[key + 'Factor'] > 1 ? ` (tile bonus × ${b[key + 'Factor']})` : ''}`).join('\n');
+// A civilization bonus by source. show: the text for a part of it.
+const parts = (p, show) => [['Technology and events', p.technology], [`${p.resource} (${p.count} starbase${p.count === 1 ? '' : 's'})`, p.resources], ['Race, party or Mining modules', p.rest]]
+  .filter(x => x[1]).map(([name, v]) => `${name} ${show(v)}`);
 const COLUMNS = [
   { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` },
   { key: 'population', label: 'Population', text: r => billions(r.population) },
   { key: 'max', label: 'Max population', text: r => r.stop < r.max ? `${r.stop / 1000} B of ${r.max / 1000} B` : r.max / 1000 + ' B', tone: r => r.stop < r.max ? 'amber' : '',
     title: r => (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}. Read from the game's code, not seen in a save.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
-  { key: 'industry', label: 'Industry', title: r => list(r, 'industry') },
+  { key: 'industry', label: 'Industry', title: r => [list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
   { key: 'research', label: 'Research', title: r => list(r, 'research') },
   { key: 'baseIncome', label: 'Base income', text: r => r.baseIncome.toFixed(1) + ' bc',
     title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
   { key: 'economy', label: 'Economy bonus', text: r => signed(r.economy),
-    title: r => [`Civilization: ${signed(r.civEconomy)}`, ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
-      'Buildings are added, then multiplied by the civilization. Starbases are not included.'].join('\n') },
+    title: r => [`Civilization: ${signed(r.civEconomy)}`, ...parts(r.economyParts, signed).map(x => '– ' + x), ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
+      'Buildings are added, then multiplied by the civilization. Starbases near the planet are not included.'].join('\n') },
   { key: 'income', label: 'Income', text: r => r.income + ' bc',
     title: r => `${r.baseIncome.toFixed(1)} base ${signed(r.economy)} = ${r.exactIncome.toFixed(2)}. The game drops the decimals.` +
       (Math.floor(r.exactIncome) === r.income ? '' : `\nThe game gives ${r.income}: something else counts too.`) },
   { key: 'baseMorale', label: 'Base morale', text: r => r.baseMorale.toFixed(1) + '%',
     title: r => `100 − ${(100 - r.baseMorale).toFixed(1)} for the population.\nA +10% building adds ${(r.baseMorale / 10).toFixed(1)} approval.` },
   { key: 'addedMorale', label: 'Added morale', text: r => '+' + r.addedMorale.toFixed(1) + '%',
-    title: r => [...(r.civMorale ? [`Civilization ${signed(r.civMorale)}: +${(r.baseMorale * r.civMorale / 100).toFixed(1)}`] : []),
+    title: r => [...parts(r.moraleParts, v => `${signed(v)}: ${signed(r.baseMorale * v / 100).slice(0, -1)}`),
       ...r.built.filter(b => b.morale).map(b => `${b.name} ${signed(b.morale)}: +${(r.baseMorale * b.morale / 100).toFixed(1)}`),
-      ...(r.quality > 10 ? ['Planet quality above 10: +10'] : []), 'Each bonus is a part of the base morale. Resources are in the civilization bonus.'].join('\n') },
+      ...(r.quality > 10 ? ['Planet quality above 10: +10'] : []), 'Each bonus is a part of the base morale.'].join('\n') },
   { key: 'approval', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
     title: r => [`Base morale: ${r.baseMorale.toFixed(1)}`, `Added morale: +${r.addedMorale.toFixed(1)}`, `Tax rate ${r.taxRate}%: −${r.taxPenalty.toFixed(1)}`,
       ...(GC2Formulas.whole(r.exactApproval) === r.approval ? [] : [`The game gives ${r.approval}: something else counts too.`]),
       'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2'].join('\n') },
-  { key: 'growth', label: 'Growth', text: r => r.population >= Math.min(r.max, r.stop) ? 'full' : `${r.growth < 0 ? '' : '+'}${range(r.growth, r.growthFast)} M`,
-    title: r => r.growth === r.growthFast ? '' : 'The game adds 0, 1 or 2 at random each turn.' },
+  { key: 'baseGrowth', label: 'Base growth', text: r => isFull(r) ? '–' : signed(r.baseGrowth),
+    title: r => `Per turn, before the bonuses: from planet quality, approval and population.\n${signed(r.averageBase).slice(0, -1)} M with average luck. A planet gets at most 75 M, × 1.25 from 76% approval, × 2 at 100%.` },
+  { key: 'growthRate', label: 'Growth', text: r => isFull(r) ? 'full' : signed(r.growthRate),
+    title: r => [`${r.growth < 0 ? '' : '+'}${range(r.growth, r.growthFast)} M a turn` + (r.growth === r.growthFast ? '' : ': the game adds 0, 1 or 2 at random'),
+      ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
+      ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
   { key: 'turns', label: 'Turns to max', text: r => r.turns === Infinity ? 'never' : r.turns ? r.turns + '~' : '–',
     title: () => 'With average luck, at the same tax rate and buildings. Approval falls when the population grows, and that is counted.' },
 ];
@@ -162,8 +170,8 @@ function render() {
   $('rows').replaceChildren(...rows.map(r => {
     const tr = document.createElement('tr');
     for (const c of COLUMNS) {
-      const what = tried && r.approval < Number(tried) && (c.key === 'growth' || c.key === 'turns') ||
-        whatIf && ['baseIncome', 'income', 'approval', 'growth', 'turns'].includes(c.key);
+      const what = tried && r.approval < Number(tried) && ['baseGrowth', 'growthRate', 'turns'].includes(c.key) ||
+        whatIf && ['baseIncome', 'income', 'approval', 'baseGrowth', 'growthRate', 'turns'].includes(c.key);
       const td = el('td', c.text ? c.text(r) : r[c.key], what ? 'amber' : c.tone ? c.tone(r) : '', c.title && c.title(r));
       if (c.key === 'population') {
         const track = el('div', '', 'track'), fill = document.createElement('i');
@@ -178,7 +186,7 @@ function render() {
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);
   const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: billions(sum('population')), max: rows.reduce((a, r) => a + Math.min(r.max, r.stop), 0) / 1000 + ' B',
-    industry: sum('industry'), research: sum('research'), growth: `+${range(sum('growth'), sum('growthFast'))} M`, baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
+    industry: sum('industry'), research: sum('research'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...COLUMNS.map(c => el('td', totals[c.key] ?? '')));
 }
 function load(buffer) {

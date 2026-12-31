@@ -5,6 +5,16 @@ Checked by `node tests/formulas.js` on the turn 1 saves. "Fits" = reproduces the
 ## Production (Earth): fits 3/3
 production in use = floor(24 × capacity %). 67% → 16, 80% → 19. The 24 is the capital's `Industry`.
 
+## Industry of a planet: from the exe, fits 13/13 on `auto-9372.sav`
+Function 0x478F10: (buildings × (1 + planet bonus) + asteroid mining) × capacity %. No building or civilization bonus raises the
+mining part. An AI civ makes 58.9% of its buildings' industry on Beginner, and all of its mining.
+
+### Asteroid mining (0x458B90)
+Each mining base sends to one planet: value × (1 − 10% for each tile after the first), at least 33%, without decimals, at
+least 1. The value is 5, 10, 20 or 30: Basic, Intermediate (Space Mining), Advanced (Space Mining 2) and Ultimate (Space
+Mining 3) Industrial. The distance is the larger of the x and y differences in tiles; a straight line rounded down fits too.
+It adds industry only, not research. The game also has code for morale, population and research bases, but the rules have no such modules.
+
 ## Research spending (Earth): fits 3/3
 floor(production in use × research %). 34% → 5, 20% → 3. The other civs don't fit.
 Earth can't tell industry from research: the capital gives 24 of each, so the 24 may be the `Research` value.
@@ -16,7 +26,7 @@ capacity % × their %. Industry never becomes research, and 1 bc is paid per poi
 Research differ.
 Social and military spending are 0 on Earth in these saves.
 
-## Tax revenue (player's planets): from the exe, fits 9/9
+## Tax revenue (player's planets): from the exe, fits 14/14
 `GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
 
 floor(floor(tax rate^0.9) × √population / 100 × (1 + buildings) × (1 + planet value) × (1 + Economics) × difficulty)
@@ -91,7 +101,7 @@ Function 0x479B30, per turn in millions, for approval of 41% or more:
 - No growth above 20 × (quality + 1)³ million (quality 4: 2.5 billion; 6: 6.9; 10: 26.6), not seen on a save yet, or at 20-40% approval. Below 20% the planet loses 10%.
 - The 11: seven colonies from `mars.sav` to `turn2.sav`, and Mars 100, 106, 112, 117, 120 read in the game.
 
-### Approval: from the exe, fits the player's 9/9
+### Approval: from the exe, fits the player's 14/14
 Function 0x479600: base × (1 + buildings) + base × planet value + base × morale ability + 10 if the quality is above 10 − tax
 penalty, without decimals, 1 to 100.
 - base = 100 − (population in billions)^1.4, the penalty at most 90.
