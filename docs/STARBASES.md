@@ -10,6 +10,8 @@ The map has 8 resources in `turn1.sav`. The parser gives their position, owner (
 
 ## Starbases
 - One Constructor builds the starbase; each further Constructor adds one module (M). Not on a parsec with a planet or star (M).
+- Production modules add their % to each planet's military, social and research points separately, each rounded down (exe 0x47A580):
+  +5% gives nothing below 20 points.
 - Mining modules work for the whole civilization; the others only in the area of effect (M). The radius isn't known.
 - Modules of several starbases add up (M). At most 4 starbases per sector, mining ones not counted (W).
 - Terran totals with every module (S): production 21, trade 100, influence 335, ship attack +17 and defense +16 per type, ship

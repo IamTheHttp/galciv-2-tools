@@ -33,6 +33,16 @@ Social and military spending are 0 on Earth in these saves.
 - Focus on social or military: the other one halves and the focus gets that half; research × 0.75, and the focus gets 20% of it.
   Focus on research: social and military × 0.75, and research gets 20% of each.
 
+## Invasion (exe 0x524040, 0x524180, 0x524250, 0x524300): not checked in the game
+- Attack = (5 to 19 at random + attacker's soldiering / 10) × tech factor × 1.1.
+- Defense = 1 to 3 at random + (defender's soldiering / 10) × (100 + planetary defense %) / 100 + tech factor.
+- Soldiering / 10 is a whole number: 19 counts as 1. With soldiering below 10, planetary defense adds nothing.
+- Tech factor = (own tech value / the other's)^0.2 for the side with more, 1 for the other side.
+- Each round the planet loses 10 × attack and the troops lose 10 × defense (both rounded down, in millions), with the same two
+  values until one side is at 0. The planet holds if both reach 0.
+- A Neutral civilization gets +15 soldiering against one that isn't Neutral (an AI attacker: the sum × 1.5).
+- Invasion tactics are in the save's rules: some multiply the attack, some reduce the defense, some move citizens to the attacker.
+
 ## Tax revenue (player's planets): from the exe, fits 20/20
 `GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
 
@@ -90,7 +100,7 @@ Map (0x745320), with d in tiles:
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
 
 ## Open formulas
-16 are open: 12 with a community or manual lead, 4 without one. Leads are for the version named, or unknown; none is
+15 are open: 11 with a community or manual lead, 4 without one. Leads are for the version named, or unknown; none is
 confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
 thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
 
@@ -106,7 +116,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 13 | Social and military production | M: 1 bc per point, no cost with an empty queue. How the bonuses apply is unknown |
 | 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |
 | 15 | Ship combat | M: attack roll − defense roll per weapon type; the wrong defense counts as its square root. Sources disagree on the roll range |
-| 16 | Invasion | W: advantage from soldiering, courage, planetary defense and technology, +5 for the attacker. No full formula |
 | 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: × 4, × 2 + 50 and + 50 instead of × 6, details unknown |
 | 19 | Ship upgrade cost | none |
 | 20 | Diplomatic relations and trade values | none |
