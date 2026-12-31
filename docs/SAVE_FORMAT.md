@@ -26,7 +26,8 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost` |
 
 Tile bonus kinds seen: 1 (×2) and 6 (×4) research, 3 (×2) and 8 (×4) industry, 4 (×2) unknown. Inferred from the buildings that
-the civilizations put there; the effect on the output is not confirmed in the game.
+the civilizations put there. Kind 8 is confirmed in the game: Earth's industry is 40 = 24 + 4 × 4 on `quick.sav`. The effect of
+the other kinds is not confirmed.
 
 ## Civs
 Record + 16: 15 strings (name, short name, leader, home planet, home star, images, videos, race key), int, race, 2 ints,
