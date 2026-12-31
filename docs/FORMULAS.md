@@ -27,9 +27,46 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 ## Planet influence: open
 Earth's tooltip on turn 1: 53 = 24 planet + 4 population + 16 improvements + 2 ability + 6 civ. The parts add up to 52; dropped
 decimals can explain the difference. The capital's `PrestigeBonus` (50%) is the only building bonus on Earth.
-The planet screen also shows (0.05): foreign influence relative to the planet's own, according to the player's search and
-community pages. They put the revolt limit at 4. Not checked, and not read by the parser.
+The planet screen also shows (0.05): the ratio of foreign to native influence (manual, page 44). Not read by the parser.
 
 ## Capital (`CapitalCity`)
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
 The 25% economy bonus may be the 1.25 in the tourism guess above.
+
+## Open formulas
+22 are open: 16 with a community or manual lead, 6 without one. Leads are for the version named, or unknown; none is
+confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
+thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
+
+| # | Formula | Best lead |
+|---|---|---|
+| 1 | Tax revenue | F: base × √population × (1 + planet economy) × (1 + race economy) × (1 + government) × tax effect. Tax effect: 20% → 22.16%, 40% → 42.7%, 60% → 61.8%, 80% → 80.8%. Base × √population = 45–62 at 8 billion; what sets it is unknown |
+| 2 | Approval | W (Dread Lords, Dark Avatar): (morale ability + base × improvements + planet bonuses + quality − debt − tax rate^1.02 or more) / 200; base falls from 100 to 10 at 25 billion. F has another version |
+| 3 | Population growth | W: the smaller of 3% and 75 million, × growth bonuses, × approval effect: 0–40% → 0, 41–75% → 1, 76–99% → 1.25, 100% → 2 |
+| 4 | Population limit | W, S: 1 food feeds 1 billion |
+| 5 | Tourism | M: galaxy population × your share of the galaxy's influence |
+| 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
+| 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |
+| 8 | Large treasury penalty | F: above 20,000 bc, about −21% to −23% income |
+| 9 | AI bonuses by difficulty | S: economy 100% at Tough, 105% Painful, 125% Crippling, 200–400% above |
+| 10 | Planet influence | Earth's tooltip parts, above |
+| 11 | Influence over distance | Forum posts disagree: linear, or distance squared |
+| 12 | Revolt | M: the number in parentheses is foreign influence / native influence; at 4 the colony can rebel each turn. The chance is unknown |
+| 13 | Social and military production | M: 1 bc per point, no cost with an empty queue. How the bonuses apply is unknown |
+| 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |
+| 15 | Ship combat | M: attack roll − defense roll per weapon type; the wrong defense counts as its square root. Sources disagree on the roll range |
+| 16 | Invasion | W: advantage from soldiering, courage, planetary defense and technology, +5 for the attacker. No full formula |
+| 17 | Focus penalty | none (M: there is a penalty) |
+| 18 | Price of buying and leasing | none |
+| 19 | Ship upgrade cost | none |
+| 20 | Diplomatic relations and trade values | none |
+| 21 | Elections | none |
+| 22 | Espionage and destabilization | none |
+
+### Lead 1 on the turn 1 saves
+With the capital's 25% and each race's economy bonus, base × √population is:
+- Terran 63.3–65.4 at 33% tax and 61.2–62.6 at 50%. No single value fits both, so something is missing.
+- AI civs on `turn1-tax50.sav`: 39.3–40.6 fits 5/5.
+
+### Lead 3: prediction
+Earth at 8000 million, 33% tax, 74% approval: 8075 after one turn.
