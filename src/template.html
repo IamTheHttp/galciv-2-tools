@@ -4,16 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GalCiv II Empire Viewer</title>
+<meta name="claude:search" content="A viewer for Galactic Civilizations II: Twilight of the Arnor save files. Drop a .sav file on it to see a sortable table of your colonies: population, maximum population, industry, research, approval, growth and turns to the maximum. The file is read in the browser and is not uploaded.">
 <style>
 :root {
   --bg: #eef0f4; --panel: #ffffff; --ink: #171c26; --muted: #566072; --line: #d2d8e2; --stripe: #f5f7fa; --head: #e4e8ef;
   --red: #b42318; --amber: #945200; --green: #23702a; --accent: #245f9e; --fill: #8fb6de; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #11151c; --panel: #1a202a; --ink: #e8ecf3; --muted: #9ba7b8; --line: #2d3644; --stripe: #1f2632; --head: #252e3b;
     --red: #ff7b6e; --amber: #ffb84d; --green: #86d68b; --accent: #78b4ee; --fill: #33618f; color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --panel: #1a202a; --ink: #e8ecf3; --muted: #9ba7b8; --line: #2d3644; --stripe: #1f2632; --head: #252e3b;
+  --red: #ff7b6e; --amber: #ffb84d; --green: #86d68b; --accent: #78b4ee; --fill: #33618f; color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
