@@ -24,7 +24,8 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | +28, +32 | x, y (floats) | inferred |
 | +236 | text: a name, then the planet's name again; 12 bytes after it the base planet quality, 324 / 332 / 348 bytes after it the planet's quality / production / research bonus in % | base: fits growth and approval, Earth 10, Mars 4, Altaria 12. Bonus: exe 0x52A133, 24 on XTR-17 |
 | before the int 32 and the height map text (`Data\HeightMaps\...` or `RandomHtMap_...`) | count, then per one-per-planet improvement its name and the number placed, finished or not | each one is also on a tile, on all test saves |
-| one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost` |
+| one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost`, and is lower for an upgrade: Factory 36 of 70 |
+| an upgrade in the queue | the same start, without a tile multiplier after the text; not finished | on `cap.sav` |
 
 Tile bonus kinds seen: 1 (×2) and 6 (×4) research, 3 (×2) and 8 (×4) industry, 4 (×2) unknown. Inferred from the buildings that
 the civilizations put there. Kind 8 is confirmed in the game: Earth's industry is 40 = 24 + 4 × 4 on `quick.sav`. The effect of
@@ -60,7 +61,7 @@ The slot number is the `AbilityType` of the improvements in the save's rules, wh
 ## Colonies
 | Offset | Field | Status |
 |---|---|---|
-| end of the record − 24 | terraforming buildings finished: Soil Enhancement, Habitat Improvement, Terraforming | exe 0x47DB07, 0x47F4DD; 0 on all test saves |
+| end of the record − 24 | terraforming buildings finished: Soil Enhancement, Habitat Improvement, Terraforming | exe 0x47DB07, 0x47F4DD; 2, 4, 1 and 3 on `cap.sav` |
 | +0 | population, millions | confirmed (8000 = 8.0 billion) |
 | +4 | approval % | confirmed (44 at 50% tax) |
 | +12 | tax revenue, bc | value confirmed (31) |

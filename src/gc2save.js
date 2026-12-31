@@ -211,15 +211,18 @@
     }
 
     // Buildings by tile: int 1, improvement number, 32, shields done, cost, finished, x, y, the number again, a text,
-    // the tile's bonus kind and multiplier.
+    // the tile's bonus kind and multiplier. An upgrade's cost is lower than the rules' cost.
     function tiles(r, planet, special) {
       const list = [], end = r.start + r.size;
       for (let o = r.start; o < end - 48; o++) {
         if (view.getInt32(o, true) !== 1 || view.getInt32(o + 8, true) !== 32) continue;
         const at = n => view.getInt32(o + 4 * n, true), rule = improvements[at(1)];
-        if (!rule || at(8) !== at(1) || at(4) !== (rule.Cost || 0) || (at(5) !== 0 && at(5) !== 1)) continue;
+        if (!rule || at(8) !== at(1) || at(3) < 0 || at(4) < 0 || at(4) > 10000 || (at(5) !== 0 && at(5) !== 1)) continue;
         const text = tryStr(o + 36, end);
         if (!text || text.end + 8 > end) continue;
+        // An upgrade that waits in the queue has the same start, but no tile bonus after it.
+        const factor = view.getFloat32(text.end + 4, true);
+        if (at(5) === 0 && !(factor >= 1 && factor <= 20)) continue;
         list.push({ name: rule.S_InternalName, rule: at(1), done: at(3), cost: at(4), finished: at(5) === 1, x: at(6), y: at(7),
           bonusKind: view.getInt32(text.end, true), multiplier: view.getFloat32(text.end + 4, true) });
         mark(o, text.end + 8 - o);

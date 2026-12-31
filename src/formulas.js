@@ -120,6 +120,8 @@
       return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
         name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
         industry: Math.trunc(madeIndustry(baseIndustry, industryBonus) + sent), baseIndustry, industryBonus, mining,
+        gameIndustry: c.production, usedIndustry: Math.trunc((madeIndustry(baseIndustry, industryBonus) + sent) * civ.capacity / 100),
+        gameResearch: c.researchSpending, usedResearch: Math.floor(baseResearch * civ.capacity * civ.research / 10000),
         research: madeResearch(baseResearch, ownResearch, civResearch), baseResearch, researchBonus: ownResearch + civResearch, civResearch, planetResearch: planet.researchBonus,
         socialBonus: civ.abilities[6] + planet.productionBonus, militaryBonus: civ.abilities[7] + planet.productionBonus,
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,

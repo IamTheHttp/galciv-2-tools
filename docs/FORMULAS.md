@@ -15,7 +15,7 @@ least 1. The value is 5, 10, 20 or 30: Basic, Intermediate (Space Mining), Advan
 Mining 3) Industrial. The distance is the larger of the x and y differences in tiles; a straight line rounded down fits too.
 It adds industry only, not research. The game also has code for morale, population and research bases, but the rules have no such modules.
 
-- Planet bonus: the sum of the finished buildings' `ManufactureBonus` (Manufacturing Capital 100).
+- Planet bonus: the sum of the finished buildings' `ManufactureBonus` (Manufacturing Capital 100). Earth on `cap.sav`: (24 + 6 + 6 x 4 + 6) x 2 = 120.
 - Social and military points get more later: the Social or Military production ability + the planet's bonus (+ 1928) + starbases.
 
 ## Research of a planet (exe 0x47AB80, 0x47A000): not checked on a planet with a bonus
@@ -65,7 +65,7 @@ Income per turn, with S = the map's width in sectors of 15 tiles (4 on these sav
 - Number of routes: 1 + the trade routes ability, at most 12 (United Planets votes can change the 1 and set a lower limit).
 - One race bonus (type 6) adds 8 more per year; which race has it isn't known.
 
-## Planet class (exe 0x528190): not checked on a terraformed planet
+## Planet class (exe 0x528190): fits the approval of Earth, base 10 + 2, on `cap.sav`
 class = floor(base x (100 + planet bonus % + Planet quality ability) / 100) + terraforming buildings finished
 
 - A building with `PlanetQualityChange` changes the base.
@@ -92,7 +92,7 @@ Civilization + 69364: 0 Imperial, 1 Republic, 2 Democracy, 3 Federation.
 - Vote for a government: your seats x 91-100%, the rival's x 0-9%, the others' x (E - 10 + 0-19)%, E = 0 to 10 x (new government + 1) - 1.
   It passes at 50 with your party in control, above 50 without.
 
-## Tax revenue (player's planets): from the exe, fits 20/20
+## Tax revenue (player's planets): from the exe, fits 31/31
 `GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
 
 floor(floor(tax rate^0.9) × √population / 100 × (1 + buildings) × (1 + planet value) × (1 + Economics) × difficulty)

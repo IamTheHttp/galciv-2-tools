@@ -60,9 +60,9 @@ assert.deepStrictEqual(colonies(turn2, 0).map(pick), [['Earth', 8075, 12000, 24,
 const quick = load('quick.sav');
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.name, r.industry, r.research, r.max]), [['Earth', 40, 24, 12000], ['Mars', 16, 12, 8000]]);
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.civEconomy, r.economy]), [[10, 37.5], [10, 10]]);
-// Tax of every planet of the player on every save. Adding the two bonuses instead gives a wrong value on 5 of the 14.
+// Tax of every planet of the player on every save. Adding the two bonuses instead gives a wrong value on some of them.
 let taxed = 0, added = 0;
-for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick', 'auto-8943', 'auto-9372', 'auto-new', 'econ']) {
+for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick', 'auto-8943', 'auto-9372', 'auto-new', 'econ', 'econ2', 'new3-1', 'cap']) {
   const x = load(f + '.sav');
   for (const r of colonies(x, 0)) {
     const c = x.colonies.find(k => x.planets.find(p => p.id === k.planet).name === r.name), of = bonus => Math.floor(tax(r.population, x.civs[0].taxRate, bonus, x.difficulty.value));
@@ -71,10 +71,11 @@ for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quic
     added += of(buildings + r.civEconomy) === c.taxRevenue;
     assert.strictEqual(whole(r.exactApproval), c.approval, `${f} ${r.name} approval`);
     if (x.civs[0].capacity === 100) assert.strictEqual(r.industry, c.production, `${f} ${r.name} industry`);
+    assert.deepStrictEqual([r.usedIndustry, r.usedResearch], [c.production, c.researchSpending], `${f} ${r.name} used points`);
     taxed++;
   }
 }
-assert.deepStrictEqual([taxed, added], [20, 13]);
+assert.deepStrictEqual([taxed, added], [31, 21]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.stop, r.turns < 100]), [[26620, true], [2500, true]]);
@@ -124,6 +125,8 @@ assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].in
   assert.deepStrictEqual(numbers(), [2 * before[0], 100, before[2], 0]);
   place.rule = bonus.improvements.findIndex(r => r.S_InternalName === 'TechnologyCapital');
   assert.deepStrictEqual(numbers(), [before[0], 0, 2 * before[2] + 1, 100]);
+  // Upgraded factories, a Manufacturing Capital and terraformed planets.
+  assert.deepStrictEqual(colonies(load('cap.sav'), 0).map(r => [r.name, r.quality, r.industryBonus, r.industry]), [['Earth', 12, 100, 120], ['Mars', 8, 0, 24], ['XTR-17', 5, 0, 12], ['Novaria I', 8, 0, 15]]);
   // XTR-17 has a quality bonus of 24%: base 4 shows 4, base 5 shows 6. Each finished terraforming building adds 1.
   const file = fs.readFileSync(path.join(__dirname, '../local-data/saves/new3-1.sav')), planetOf = b => parse(b).planets.find(p => p.name === 'XTR-17');
   const head = Buffer.concat([Buffer.from([6, 0, 0, 0]), Buffer.from('XTR-17'), Buffer.from([26, 0, 0, 0])]);
