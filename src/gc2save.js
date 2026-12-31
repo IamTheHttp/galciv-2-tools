@@ -209,7 +209,10 @@
       const race = str(p + 4), traits = str(race.end + 8), advantage = str(traits.end + 56);
       const money = advantage.end, party = money + 0x4F2C;
       const abilities = [];
-      for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(party + 0xBCE8 + 4 * k));
+      const month = str(party + 0xBC42);
+      check(month.value.length <= 10, `${text[0]}: unexpected text before the abilities`);
+      for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(month.end + 0xA2 + 4 * k));
+      check(abilities.every(v => Math.abs(v) <= 1000), `${text[0]}: an ability value is out of range`);
       let end = party;
       while (bytes[end]) end++;
       const partyName = latin1.decode(bytes.subarray(mark(party, end - party), end));

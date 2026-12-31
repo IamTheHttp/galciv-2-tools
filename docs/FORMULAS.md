@@ -49,7 +49,7 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 |---|---|---|
 | 1 | Tax revenue | F: base × √population × (1 + planet economy) × (1 + race economy) × (1 + government) × tax effect. Tax effect: 20% → 22.16%, 40% → 42.7%, 60% → 61.8%, 80% → 80.8%. Base × √population = 45–62 at 8 billion; what sets it is unknown |
 | 2 | Approval | W (Dread Lords, Dark Avatar): (morale ability + base × improvements + planet bonuses + quality − debt − tax rate^1.02 or more) / 200; base falls from 100 to 10 at 25 billion. F has another version |
-| 3 | Population growth | W: the smaller of 3% and 75 million, × growth bonuses, × approval effect: 0–40% → 0, 41–75% → 1, 76–99% → 1.25, 100% → 2 |
+| 3 | Population growth | see below; open: the base between 106 and 8000 million |
 | 4 | Population limit | W, S: 1 food feeds 1 billion |
 | 5 | Tourism | M: galaxy population × your share of the galaxy's influence |
 | 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
@@ -81,16 +81,27 @@ With the capital's 25% and each race's economy bonus, base × √population is:
 Mars on `mars.sav`: 16 = 6 research + 10 maintenance of the Initial Colony; the 6 social points aren't in it, which fits an
 empty queue. Earth: 24 = 12 research + 12 social.
 
-### Lead 3 on Earth
-Values the player read in the game, both as the lead predicts:
-- 8000 to 8075 million in one turn: 75 × 1 (approval 41-75%).
-- 8075 to 8225 million in the next turn, at 100% approval: 75 × 2.
+### Population growth: fits every planet with a known start
+Per turn, in millions: floor(floor(base × (1 + growth bonus)) × approval effect).
+- base = 75 at 8000 million, 5 at 100-106 million. In between, the lead's 3% of the population isn't checked. The 5 is a
+  minimum (the player's idea) or 5% of the population: at 120 million and more the two differ.
+- approval effect: 41-75% → × 1, 76-99% → × 1.25, 100% → × 2.
 
-Mars at 100 million and 79% approval grew to 106 in one turn (read in the game). The lead gives 103.75, so it's wrong here.
-Two rules fit: growth × 2 from about 75% approval (3% × 2), or a base of 5% with the × 1.25 (6.25%). An 8000 million planet
-at 76-99% approval decides: +150 or +94.
+| Planet | Population | Approval | Growth bonus | Growth |
+|---|---|---|---|---|
+| Earth | 8000 | 74 | 0 | 75 |
+| Earth | 8075 | 100 | 0 | 150 (read in the game) |
+| Altaria, Arcea, Iconia | 8000 | 92, 91, 80 | 0 | 93 |
+| Drengi | 8000 | 80 | 5 | 97 |
+| Toria | 8000 | 95 | 20 | 112 |
+| Mars | 100 | 79 | 0 | 6 |
+| Mars | 106 | 79 | 0 | 6 (read in the game) |
 
-Not checked: the growth bonuses, and approval of 0-40%.
+Not checked: approval of 0-40%, and growth at the population limit.
+
+### Net income: fits the Terrans
+Treasury change = income total − the spending of all colonies: 109 − (24 + 22) = 63 on `turn2.sav`. Mars spends 22 = 6 research
++ 6 social + 10 maintenance.
 
 ### Lead 18 on an Entertainment Network
 Cost 55, price 442 bc for the Terrans (the player read it in the game): floor(floor(55^1.1) × 6 × 0.9) = 442. The 0.9 fits the

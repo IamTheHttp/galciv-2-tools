@@ -35,4 +35,21 @@ assert.deepStrictEqual(mars.influenceMap.filter(e => e.owner === 0).map(e => [e.
 const network = s.improvements.find(r => r.S_InternalName === 'EntertainmentNetwork');
 const price = (cost, interest) => Math.floor(Math.floor(cost ** 1.1) * 6 * (100 - interest) / 100);
 assert.strictEqual(price(network.Cost, s.civs[0].abilities[17]), 442);
+// Growth from mars.sav to turn2.sav, one turn.
+const turn2 = load('turn2.sav');
+const growth = (population, approval, bonus) => {
+  const base = Math.min(75, Math.max(5, population * 0.03));
+  return Math.floor(Math.floor(base * (100 + bonus) / 100) * (approval === 100 ? 2 : approval > 75 ? 1.25 : approval > 40 ? 1 : 0));
+};
+let grown = 0;
+for (const c of mars.colonies) {
+  const after = turn2.colonies.find(x => x.planet === c.planet);
+  assert.strictEqual(after.population - c.population, growth(c.population, c.approval, mars.civs[c.owner].abilities[5]), name(c) + ' growth');
+  grown++;
+}
+assert.strictEqual(grown, 7);
+const spent = turn2.colonies.filter(c => c.owner === 0).reduce((a, c) => a + c.spending, 0);
+assert.strictEqual(turn2.civs[0].treasury - mars.civs[0].treasury, turn2.civs[0].incomeTotal - spent);
+const changed = turn2.civs.flatMap((c, k) => c.abilities.map((v, slot) => [c.shortName, slot, v - mars.civs[k].abilities[slot]])).filter(x => x[2]);
+assert.deepStrictEqual(changed, [['Terran', 27, 1], ['Drengin', 11, 1], ['Altarian', 9, 1]]);
 console.log('all formula checks pass');
