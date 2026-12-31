@@ -126,7 +126,30 @@
     return rows.map(r => ({ ...r, civInfluence: shared }));
   }
 
-  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies };
+  // Modules a civilization can add (exe 0x69C780): the starbase's type or type 6 (any but a Terror Star), a known technology,
+  // the module it needs, and not there yet. The repair kit is left out: the game offers it only for a damaged starbase.
+  // add: in building order, one Constructor each. next: the technology is still missing.
+  const STARBASE_TYPES = ['military', 'economy', 'influence', 'mining', 'Terror Star'];
+  function moduleChoices(save, owner, type, installed) {
+    const known = new Set(save.civs[owner].known), tree = new Set(save.techTrees[owner].techs), have = new Set(installed), add = [], next = [];
+    const fits = save.starbaseModules.filter(m => (m.type === type || (m.type === 6 && type !== 4)) && m.kind !== 'RepairSB' && !have.has(m.number));
+    const ready = m => m.needs === -1 || have.has(m.needs);
+    for (let found = true; found;) {
+      const m = fits.find(x => !have.has(x.number) && known.has(x.techNumber) && ready(x));
+      found = !!m;
+      if (m) { add.push(m); have.add(m.number); }
+    }
+    for (const m of fits) if (!have.has(m.number) && ready(m) && tree.has(m.tech)) next.push(m);
+    return { add, next };
+  }
+  function starbases(save, owner) {
+    const own = save.starbases.filter(b => b.owner === owner).map(b => ({ name: b.name, type: STARBASE_TYPES[b.type],
+      installed: b.modules.map(k => save.starbaseModules[k]), ...moduleChoices(save, owner, b.type, b.modules) }));
+    const fresh = [3, 1, 2, 0].map(type => ({ name: `New ${STARBASE_TYPES[type]} starbase`, type: STARBASE_TYPES[type], fresh: true, installed: [], ...moduleChoices(save, owner, type, []) }));
+    return [...own, ...fresh];
+  }
+
+  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

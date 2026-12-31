@@ -41,6 +41,10 @@ select { font: inherit; color: var(--ink); background: var(--panel); border: 1px
 .goals button:disabled { color: var(--muted); cursor: help; }
 #rate { font: inherit; width: 64px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #rate.on, select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
+h2 { font-size: 16px; margin: 22px 0 2px; }
+.text th { padding: 7px 10px; }
+.text th, .text td { text-align: left; vertical-align: top; }
+p.muted { margin: 0 0 8px; }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 th:first-child, td:first-child { text-align: left; }
@@ -85,6 +89,9 @@ tbody td:first-child { white-space: nowrap; }
       <span class="muted">~ = estimate</span>
     </div>
     <table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
+    <h2>Starbase modules</h2>
+    <p class="muted">One Constructor adds one module.</p>
+    <table class="text"><thead><tr><th>Starbase</th><th>Installed</th><th>You can add now</th><th>Next, with a new technology</th></tr></thead><tbody id="bases"></tbody></table>
   </section>
 </main>
 <script>// Reads a Galactic Civilizations II: Twilight of the Arnor save. Layout: docs/SAVE_FORMAT.md.
@@ -206,7 +213,7 @@ tbody td:first-child { white-space: nowrap; }
     const techs = chain(techStart + 24, u32(techStart + 20), 'TechDefs').list.map((r, k) => {
       const t = texts(r.start, 8);
       check(t.end + 236 === r.start + r.size && i32(t.end) === k, `Technology ${k} has an unexpected layout`);
-      return { internalName: t.list[0], name: t.list[1] };
+      return { internalName: t.list[0], name: t.list[1] || t.list[0] };
     });
     // One tree per civilization, in the order of the Civs section: label, int 0, count, technologies.
     const treeStart = find('TechTrees', 0);
@@ -230,7 +237,7 @@ tbody td:first-child { white-space: nowrap; }
       check(i32(at(2)) === k, `Starbase module ${t.list[0]} has the number ${i32(at(2))}, not ${k}`);
       const tech = techs[i32(at(5))], needs = i32(at(15));
       check(tech, `Starbase module ${t.list[0]} needs an unknown technology`);
-      return { name: t.list[0], internalName: t.list[1], kind: kind.value, tech: tech.internalName, techName: tech.name, needs,
+      return { name: t.list[0], internalName: t.list[1], kind: kind.value, type: i32(at(1)), number: k, tech: tech.internalName, techName: tech.name, techNumber: i32(at(5)), needs,
         value: i32(at(55)), attack: { massDriver: f32(at(58)), beam: f32(at(59)), missile: f32(at(60)) },
         defense: { armor: f32(at(61)), shields: f32(at(62)), pointDefense: f32(at(63)) } };
     });
@@ -343,6 +350,12 @@ tbody td:first-child { white-space: nowrap; }
       for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(month.end + 0xA2 + 4 * k));
       const earned = abilities.map((v, k) => i32(month.end + 0x0A + 4 * k));
       check([...abilities, ...earned].every(v => Math.abs(v) <= 1000), `${text[0]}: an ability value is out of range`);
+      // One int per technology after its size in bytes: -1 = known, else the research points so far.
+      const known = [], size = 4 * techs.length, lists = [];
+      for (let o = month.end; o < r.start + r.size - size - 4; o++) if (view.getUint32(o, true) === size && view.getInt32(o + 4, true) === -1) lists.push(o);
+      check(lists.length === 1, `${text[0]}: ${lists.length} lists of known technologies`);
+      mark(lists[0], 4);
+      for (let k = 0; k < techs.length; k++) if (i32(lists[0] + 4 + 4 * k) === -1) known.push(k);
       let end = party;
       while (bytes[end]) end++;
       const partyName = latin1.decode(bytes.subarray(mark(party, end - party), end));
@@ -355,7 +368,7 @@ tbody td:first-child { white-space: nowrap; }
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
-        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities, earned,
+        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities, earned, known,
       };
     });
 
@@ -385,6 +398,17 @@ tbody td:first-child { white-space: nowrap; }
     check(techTrees.length === civs.length, `${techTrees.length} technology trees for ${civs.length} civilizations`);
     civs.forEach((c, k) => check(techTrees[k].label.endsWith('_' + c.name), `${techTrees[k].label} is not the tree of ${c.name}`));
     const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
+    // A starbase is a ship record with a list of its modules: count, size in bytes, one int per module; the starbase's type follows.
+    const starbases = shipSection.list.flatMap(r => {
+      const name = str(r.start + 4), e = name.end, n = starbaseModules.length, lists = [];
+      for (let o = e; o + 12 + 4 * n <= r.start + r.size; o++) if (view.getUint32(o, true) === n && view.getUint32(o + 4, true) === 4 * n) lists.push(o);
+      if (!lists.length) return [];
+      check(lists.length === 1, `${name.value} has ${lists.length} lists of modules`);
+      const o = lists[0], counts = starbaseModules.map((m, k) => i32(o + 8 + 4 * k));
+      const base = { name: name.value, owner: i32(e + 4), type: i32(o + 8 + 4 * n), modules: counts.flatMap((c, k) => c ? [k] : []) };
+      check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 4 && civs[base.owner], `${name.value} is out of range`);
+      return [base];
+    });
 
     const raw = { bytes, seen, sections: { Planets: planetSection.list, Stars: starSection.list, Civs: civSection.list,
       Colonies: colonySection.list, Ships: shipSection.list } };
@@ -392,7 +416,7 @@ tbody td:first-child { white-space: nowrap; }
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
     return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements,
-      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, raw };
+      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
   }
 
   const api = { parse, ABILITY_NAMES };
@@ -528,7 +552,30 @@ tbody td:first-child { white-space: nowrap; }
     return rows.map(r => ({ ...r, civInfluence: shared }));
   }
 
-  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies };
+  // Modules a civilization can add (exe 0x69C780): the starbase's type or type 6 (any but a Terror Star), a known technology,
+  // the module it needs, and not there yet. The repair kit is left out: the game offers it only for a damaged starbase.
+  // add: in building order, one Constructor each. next: the technology is still missing.
+  const STARBASE_TYPES = ['military', 'economy', 'influence', 'mining', 'Terror Star'];
+  function moduleChoices(save, owner, type, installed) {
+    const known = new Set(save.civs[owner].known), tree = new Set(save.techTrees[owner].techs), have = new Set(installed), add = [], next = [];
+    const fits = save.starbaseModules.filter(m => (m.type === type || (m.type === 6 && type !== 4)) && m.kind !== 'RepairSB' && !have.has(m.number));
+    const ready = m => m.needs === -1 || have.has(m.needs);
+    for (let found = true; found;) {
+      const m = fits.find(x => !have.has(x.number) && known.has(x.techNumber) && ready(x));
+      found = !!m;
+      if (m) { add.push(m); have.add(m.number); }
+    }
+    for (const m of fits) if (!have.has(m.number) && ready(m) && tree.has(m.tech)) next.push(m);
+    return { add, next };
+  }
+  function starbases(save, owner) {
+    const own = save.starbases.filter(b => b.owner === owner).map(b => ({ name: b.name, type: STARBASE_TYPES[b.type],
+      installed: b.modules.map(k => save.starbaseModules[k]), ...moduleChoices(save, owner, b.type, b.modules) }));
+    const fresh = [3, 1, 2, 0].map(type => ({ name: `New ${STARBASE_TYPES[type]} starbase`, type: STARBASE_TYPES[type], fresh: true, installed: [], ...moduleChoices(save, owner, type, []) }));
+    return [...own, ...fresh];
+  }
+
+  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -583,6 +630,11 @@ const COLUMNS = [
     title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`),
       `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
 ];
+// What a module gives, from its kind and value in the rules.
+const EFFECT = { Mining: v => `+${v}% to the resource bonus`, ProductionAssist: v => `+${v}% production near it`, Culture: v => `${v} influence points`, Trade: v => `+${v}% trade near it`,
+  StarbaseAttack: () => 'attack', StarbaseDefense: () => 'defense', AttackAssist: () => 'attack for ships near it', DefenseAssist: () => 'defense for ships near it',
+  SpeedAssist: v => `+${v} speed near it`, SlowEnemies: v => `${v} speed for enemies near it`, StarbaseSensors: v => `sensors ${v}`, RepairAssist: () => 'repairs ships' };
+const moduleText = m => EFFECT[m.kind] ? `${m.name}: ${EFFECT[m.kind](m.value)}` : m.name;
 let save = null, sort = { key: 'population', down: true };
 
 function el(tag, text, cls, title) {
@@ -632,6 +684,12 @@ function render() {
       }
       tr.append(td);
     }
+    return tr;
+  }));
+  $('bases').replaceChildren(...GC2Formulas.starbases(save, 0).map(b => {
+    const tr = document.createElement('tr'), cell = (lines, cls) => { const td = el('td', '', cls); td.append(...(lines.length ? lines : ['–']).map(x => el('div', x))); return td; };
+    tr.append(el('td', b.name), cell(b.installed.map(moduleText)), cell(b.add.map(moduleText), b.add.length ? 'green' : 'muted'),
+      cell(b.next.map(m => `${m.techName} → ${m.name}`)));
     return tr;
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);

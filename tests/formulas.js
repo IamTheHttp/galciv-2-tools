@@ -1,7 +1,7 @@
 // node tests/formulas.js: checks docs/FORMULAS.md against the turn 1 saves in local-data/saves.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { parse } = require('../src/gc2save.js');
-const { bonusParts, growth, colonies, tax, economyBonus, approvalOf, whole } = require('../src/formulas.js');
+const { bonusParts, growth, colonies, tax, economyBonus, approvalOf, whole, starbases } = require('../src/formulas.js');
 const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/saves', n)));
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
@@ -105,6 +105,13 @@ for (const f of ['quick', 'auto-8943', 'auto-9372']) {
     assert(Math.abs((r.influence + r.civInfluence) ** 0.75 - e.radius) < 0.001, `${f} ${r.name} influence`);
   }
 }
+// Known technologies and starbase modules.
+const newest = load('auto-new.sav'), names = list => list.map(m => m.name);
+assert.deepStrictEqual(newest.starbases, [{ name: 'Mining Starbase 42', owner: 0, type: 3, modules: [71] }, { name: 'Mining Starbase 51', owner: 5, type: 3, modules: [] }]);
+assert(newest.civs[0].known.map(k => newest.techs[k].name).includes('Space Weapons'));
+assert.deepStrictEqual(starbases(newest, 0).map(b => [b.name, names(b.add)]), [['Mining Starbase 42', ['Battle Stations']], ['New mining starbase', ['Battle Stations', 'Mining Barracks']],
+  ['New economy starbase', ['Battle Stations', 'Starbase Factory']], ['New influence starbase', ['Battle Stations']], ['New military starbase', ['Battle Stations']]]);
+assert.deepStrictEqual(starbases(load('turn1.sav'), 0).map(b => names(b.add)), [['Mining Barracks'], ['Starbase Factory'], [], []]);
 const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);

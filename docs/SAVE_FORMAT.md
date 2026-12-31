@@ -83,6 +83,14 @@ After the 16-byte name: int 0, the count twice, then records. Offsets after the 
 Offsets after the name string at record + 4: +0 id, +4 owner (-1 none), +28 and +32 x, y, +236 type (1-5, `ResourceTypes`).
 The type is checked on one resource: type 4, Happy Gas, gave the player +5 morale.
 
+## Known technologies
+In each Civs record, after the ability bonuses: the size in bytes (4 x the number of TechDefs), then one int per technology: -1 =
+known (exe 0x46E840), else the research points so far. All 9 saves have exactly one such list per civilization.
+
+## Starbases
+A starbase is a record of the Ships section. It holds: the number of module types (98), the size in bytes, one int per module
+(1 = installed), then the starbase's type.
+
 ## ZOC Map
 After the 16-byte name: int 0, size, two map sizes (60, 60), then per civilization a count and, per colony, two shorts (the
 planet's tile = position / 100) and two floats: a value and a radius. 8/8 colonies are on their planet's tile.

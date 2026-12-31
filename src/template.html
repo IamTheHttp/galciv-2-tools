@@ -41,6 +41,10 @@ select { font: inherit; color: var(--ink); background: var(--panel); border: 1px
 .goals button:disabled { color: var(--muted); cursor: help; }
 #rate { font: inherit; width: 64px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #rate.on, select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
+h2 { font-size: 16px; margin: 22px 0 2px; }
+.text th { padding: 7px 10px; }
+.text th, .text td { text-align: left; vertical-align: top; }
+p.muted { margin: 0 0 8px; }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 th:first-child, td:first-child { text-align: left; }
@@ -85,6 +89,9 @@ tbody td:first-child { white-space: nowrap; }
       <span class="muted">~ = estimate</span>
     </div>
     <table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
+    <h2>Starbase modules</h2>
+    <p class="muted">One Constructor adds one module.</p>
+    <table class="text"><thead><tr><th>Starbase</th><th>Installed</th><th>You can add now</th><th>Next, with a new technology</th></tr></thead><tbody id="bases"></tbody></table>
   </section>
 </main>
 <script>/*PARSER*/</script>
@@ -139,6 +146,11 @@ const COLUMNS = [
     title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`),
       `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
 ];
+// What a module gives, from its kind and value in the rules.
+const EFFECT = { Mining: v => `+${v}% to the resource bonus`, ProductionAssist: v => `+${v}% production near it`, Culture: v => `${v} influence points`, Trade: v => `+${v}% trade near it`,
+  StarbaseAttack: () => 'attack', StarbaseDefense: () => 'defense', AttackAssist: () => 'attack for ships near it', DefenseAssist: () => 'defense for ships near it',
+  SpeedAssist: v => `+${v} speed near it`, SlowEnemies: v => `${v} speed for enemies near it`, StarbaseSensors: v => `sensors ${v}`, RepairAssist: () => 'repairs ships' };
+const moduleText = m => EFFECT[m.kind] ? `${m.name}: ${EFFECT[m.kind](m.value)}` : m.name;
 let save = null, sort = { key: 'population', down: true };
 
 function el(tag, text, cls, title) {
@@ -188,6 +200,12 @@ function render() {
       }
       tr.append(td);
     }
+    return tr;
+  }));
+  $('bases').replaceChildren(...GC2Formulas.starbases(save, 0).map(b => {
+    const tr = document.createElement('tr'), cell = (lines, cls) => { const td = el('td', '', cls); td.append(...(lines.length ? lines : ['–']).map(x => el('div', x))); return td; };
+    tr.append(el('td', b.name), cell(b.installed.map(moduleText)), cell(b.add.map(moduleText), b.add.length ? 'green' : 'muted'),
+      cell(b.next.map(m => `${m.techName} → ${m.name}`)));
     return tr;
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);

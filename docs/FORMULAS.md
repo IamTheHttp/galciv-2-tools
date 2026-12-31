@@ -44,11 +44,15 @@ floor(floor(tax rate^0.9) × √population / 100 × (1 + buildings) × (1 + plan
 ## Net income: confirmed on one turn
 tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 
-## Tourism: open
-- The game shows 73 for the Terrans on `turn1-tax50.sav`. The save doesn't hold 73 as an income field.
-- The int at the party name + 0xBBCA is 102 there. Less the 44 tax it leaves 58; 58.4..59.2 × 1.25 would give 73 (a guess).
-- The same field less tax for the AI civs: Drengin 71, Altarian 67, Arcean 35, Torian 26, Yor 35.
-- A community guide says that all populations feed a galactic tourism pool, shared by influence. Not checked.
+## Tourism (exe 0x464E40)
+    share   = whole % of the map's tiles that you own (3600 tiles on these saves)
+    tourism = 4 x share + share x (galaxy population in whole billions) / 100, cut to a whole number
+
+- 36/36 values on 6 saves (income total less tax), with a whole share. The share from the border rule below agrees in 35/36.
+- Your population, tax rate and approval don't count.
+- In the exe, not seen on a save: the three temples add to the share; x2 and x3 in the two tourism events; + 100% for each 200
+  of a counter, probably turns.
+- The game showed 73 on `turn1-tax50.sav`, where the save gives 58: not explained.
 
 ## Planet influence
 Points (exe 0x527B40):
@@ -77,10 +81,9 @@ Map (0x745320), with d in tiles:
 
 ## Capital (`CapitalCity`)
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
-The 25% economy bonus may be the 1.25 in the tourism guess above.
 
 ## Open formulas
-20 are open: 15 with a community or manual lead, 5 without one. Leads are for the version named, or unknown; none is
+17 are open: 12 with a community or manual lead, 5 without one. Leads are for the version named, or unknown; none is
 confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
 thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
 
@@ -88,7 +91,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 |---|---|---|
 | 1 | Tax revenue of the AI civs | See Tax revenue above: which civilization value the AI factor uses is unknown |
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
-| 5 | Tourism | M: galaxy population × your share of the galaxy's influence |
 | 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
 | 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |
 | 8 | Large treasury penalty | F: above 20,000 bc, about −21% to −23% income |
