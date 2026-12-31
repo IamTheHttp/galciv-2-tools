@@ -50,10 +50,29 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 - The same field less tax for the AI civs: Drengin 71, Altarian 67, Arcean 35, Torian 26, Yor 35.
 - A community guide says that all populations feed a galactic tourism pool, shared by influence. Not checked.
 
-## Planet influence: open
-Earth's tooltip on turn 1: 53 = 24 planet + 4 population + 16 improvements + 2 ability + 6 civ. The parts add up to 52; dropped
-decimals can explain the difference. The capital's `PrestigeBonus` (50%) is the only building bonus on Earth.
-The planet screen also shows (0.05): the ratio of foreign to native influence (manual, page 44). Not read by the parser.
+## Planet influence
+Points (exe 0x527B40):
+
+    own  = (base + (whole billions of people + 1)^0.7) x (1 + (building % + influence ability %) / 100)
+    civ  = (10 x the civilization's total)^0.3, the same for each of its planets
+    points = own + civ
+
+- base: 25 on all 6 capitals, 0 on other colonies. Building %: `PrestigeBonus` (capital 50).
+- The total (0x462B90) adds each planet's points, cut to a whole number, plus the ability % of them once more. While it adds
+  up, a planet's civ part uses the running total. The factor 10 grows by a value from 0x463CE0 (not identified; 0 for you).
+- Turn 1, Earth: (25 + 9^0.7) x 1.6 + 6.49 = 53.9; the tooltip shows 53.
+- In the exe, not seen on a save: x1.5 (an event for one building), x2 and x0.5 (galaxy events), cap at 500.
+
+Map (0x745320), with d in tiles:
+
+    radius = points^0.75, at least 2
+    influence at d = 4 x points x (1 - d^2 / radius^2)^2
+
+- A tile holds the sum per civilization. The highest one owns it, if it is above 0.03. This makes the borders.
+- Starbases (0x6D5C42): at least 6 points x (1 + ability %), radius 8 + modules. Influence modules add points.
+- Checks: 76/79 stored values match; the other 3 are one AI's, off by less than 1%. The map is made before the total is
+  updated, so a save can hold the civ part of the turn before.
+- Planet screen (0.05): foreign / native influence on the planet's tile (0x46B450). It uses the strongest other civilization.
 
 ## Capital (`CapitalCity`)
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
@@ -73,8 +92,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |
 | 8 | Large treasury penalty | F: above 20,000 bc, about −21% to −23% income |
 | 9 | AI bonuses by difficulty | S: economy 100% at Tough, 105% Painful, 125% Crippling, 200–400% above |
-| 10 | Planet influence | Earth's tooltip parts, above |
-| 11 | Influence over distance | Forum posts disagree: linear, or distance squared |
 | 12 | Revolt | M: the number in parentheses is foreign influence / native influence; at 4 the colony can rebel each turn. The chance is unknown |
 | 13 | Social and military production | M: 1 bc per point, no cost with an empty queue. How the bonuses apply is unknown |
 | 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |

@@ -44,7 +44,8 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 | −72 | production capacity % | confirmed (67, 80) |
 | +0xBBCA | income total: tax of all colonies + other income (tourism) | treasury 3000 to 3063 on `turn2.sav` = 109 − 46 colony spending |
 | +0xBC1E | text: empty or the name of a technology; its meaning is unknown | 4 AI civs on `quick.sav` |
-| end of that text + 0x20 | text: empty on turn 1, then a month (`Jan`) | inferred |
+| end of that text + 0x14 | text: empty, or a ship name (`Star Fury M1 52`) | inferred |
+| end of the ship name + 0x08 | text: empty on turn 1, then a month (`Jan`) | inferred |
 | end of the month + 0x0A | 38 bonuses from technologies and events | exe: added into the totals below |
 | end of the month + 0xA2 | 38 ability bonuses, the total (0x4612E0): race + the list above + political party + starbases on resources | see below |
 
@@ -85,9 +86,8 @@ The type is checked on one resource: type 4, Happy Gas, gave the player +5 moral
 ## ZOC Map
 After the 16-byte name: int 0, size, two map sizes (60, 60), then per civilization a count and, per colony, two shorts (the
 planet's tile = position / 100) and two floats: a value and a radius. 8/8 colonies are on their planet's tile.
-With one colony the radius is (value / 4)^0.75 (6/6 on turn 1). With Earth and Mars 3.6 tiles apart, the radii give own values
-of 215.8 and 30.4, and the stored values are 220.1 and 232.2: probably the civilization's total influence on that tile.
-The relation to the influence on the planet screen is open.
+The radius is the source's influence^0.75. The value is the civilization's total influence on that tile. Rules and checks:
+"Planet influence" in `FORMULAS.md`. Starbases are sources too.
 
 ## ImprovementDB (rules)
 After the 16-byte name: int 0, table size, id, record count, count, then the records: u32 size, u32 index, u32 field count

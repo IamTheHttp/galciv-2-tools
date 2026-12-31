@@ -336,7 +336,8 @@ tbody td:first-child { white-space: nowrap; }
       const abilities = [];
       const news = str(party + 0xBC1E);
       check(!news.value || techTrees[id].names.includes(news.value), `${text[0]}: "${news.value}" is not a technology`);
-      const month = str(news.end + 0x20);
+      const shipName = str(news.end + 0x14);
+      const month = str(shipName.end + 8);
       check(month.value.length <= 10, `${text[0]}: unexpected text before the abilities`);
       for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(month.end + 0xA2 + 4 * k));
       const earned = abilities.map((v, k) => i32(month.end + 0x0A + 4 * k));
