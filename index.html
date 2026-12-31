@@ -689,7 +689,9 @@ function render() {
   $('bases').replaceChildren(...GC2Formulas.starbases(save, 0).map(b => {
     const tr = document.createElement('tr'), cell = (lines, cls) => { const td = el('td', '', cls); td.append(...(lines.length ? lines : ['–']).map(x => el('div', x))); return td; };
     tr.append(el('td', b.name), cell(b.installed.map(moduleText)), cell(b.add.map(moduleText), b.add.length ? 'green' : 'muted'),
-      cell(b.next.map(m => `${m.techName} → ${m.name}`)));
+      cell(b.next.filter(m => m.type !== 6).map(m => `${m.techName} → ${m.name}`)));
+    const any = b.next.filter(m => m.type === 6);
+    if (any.length) tr.lastChild.append(el('div', `${any.length} for any starbase, mostly attack and defense`, 'muted', any.map(m => `${m.techName} → ${m.name}`).join('\n')));
     return tr;
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);

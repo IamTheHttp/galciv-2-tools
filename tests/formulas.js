@@ -62,7 +62,7 @@ assert.deepStrictEqual(colonies(quick, 0).map(r => [r.name, r.industry, r.resear
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.civEconomy, r.economy]), [[10, 37.5], [10, 10]]);
 // Tax of every planet of the player on every save. Adding the two bonuses instead gives a wrong value on 5 of the 14.
 let taxed = 0, added = 0;
-for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick', 'auto-8943', 'auto-9372']) {
+for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick', 'auto-8943', 'auto-9372', 'auto-new', 'econ']) {
   const x = load(f + '.sav');
   for (const r of colonies(x, 0)) {
     const c = x.colonies.find(k => x.planets.find(p => p.id === k.planet).name === r.name), of = bonus => Math.floor(tax(r.population, x.civs[0].taxRate, bonus, x.difficulty.value));
@@ -74,7 +74,7 @@ for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quic
     taxed++;
   }
 }
-assert.deepStrictEqual([taxed, added], [14, 9]);
+assert.deepStrictEqual([taxed, added], [20, 13]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.stop, r.turns < 100]), [[26620, true], [2500, true]]);

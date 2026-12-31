@@ -26,7 +26,14 @@ capacity % × their %. Industry never becomes research, and 1 bc is paid per poi
 Research differ.
 Social and military spending are 0 on Earth in these saves.
 
-## Tax revenue (player's planets): from the exe, fits 14/14
+## Idle social production (exe 0x47A240, 0x4791D0, 0x4794A0): not checked in the game
+- With no building in progress, the planet's social points (industry × capacity × social %) go to its military points, 1:1.
+- Only if the military slider is above 0.
+- The military bonuses (ability, buildings, economy starbases) are % of the planet's own military points: the moved points get none.
+- Focus on social or military: the other one halves and the focus gets that half; research × 0.75, and the focus gets 20% of it.
+  Focus on research: social and military × 0.75, and research gets 20% of each.
+
+## Tax revenue (player's planets): from the exe, fits 20/20
 `GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
 
 floor(floor(tax rate^0.9) × √population / 100 × (1 + buildings) × (1 + planet value) × (1 + Economics) × difficulty)
@@ -48,7 +55,7 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
     share   = whole % of the map's tiles that you own (3600 tiles on these saves)
     tourism = 4 x share + share x (galaxy population in whole billions) / 100, cut to a whole number
 
-- 36/36 values on 6 saves (income total less tax), with a whole share. The share from the border rule below agrees in 35/36.
+- 36/36 values on 6 saves, and yours on `econ.sav` (income total less tax), with a whole share. The share from the border rule below agrees in 35/36.
 - Your population, tax rate and approval don't count.
 - In the exe, not seen on a save: the three temples add to the share; x2 and x3 in the two tourism events; + 100% for each 200
   of a counter, probably turns.
@@ -83,7 +90,7 @@ Map (0x745320), with d in tiles:
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
 
 ## Open formulas
-17 are open: 12 with a community or manual lead, 5 without one. Leads are for the version named, or unknown; none is
+16 are open: 12 with a community or manual lead, 4 without one. Leads are for the version named, or unknown; none is
 confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
 thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
 
@@ -100,7 +107,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |
 | 15 | Ship combat | M: attack roll − defense roll per weapon type; the wrong defense counts as its square root. Sources disagree on the roll range |
 | 16 | Invasion | W: advantage from soldiering, courage, planetary defense and technology, +5 for the attacker. No full formula |
-| 17 | Focus penalty | none (M: there is a penalty) |
 | 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: × 4, × 2 + 50 and + 50 instead of × 6, details unknown |
 | 19 | Ship upgrade cost | none |
 | 20 | Diplomatic relations and trade values | none |
@@ -118,10 +124,10 @@ Function 0x479B30, per turn in millions, for approval of 41% or more:
   41-75% approval, × 1.25 for 76-99%, × 2 for 100%, floored each time.
 - Growth bonus: the civilization's ability + the buildings' `PopulationGrowthBonus`. A planet value (planet + 1924) and a value of
   starbases (0x478B60) also count; their place in the save is unknown.
-- No growth above 20 × (quality + 1)³ million (quality 4: 2.5 billion; 5: 4.32; 6: 6.9; 10: 26.6; 4 and 5 confirmed in the game), or at 20-40% approval. Below 20% the planet loses 10%.
+- No growth above 20 × (quality + 1)³ million (quality 4: 2.5 billion; 5: 4.32; 6: 6.9; 10: 26.6; 4 and 5 confirmed in the game; the last step can pass it: 2,576 and 4,370), or at 20-40% approval. Below 20% the planet loses 10%.
 - The 11: seven colonies from `mars.sav` to `turn2.sav`, and Mars 100, 106, 112, 117, 120 read in the game.
 
-### Approval: from the exe, fits the player's 14/14
+### Approval: from the exe, fits the player's 20/20
 Function 0x479600: base × (1 + buildings) + base × planet value + base × morale ability + 10 if the quality is above 10 − tax
 penalty, without decimals, 1 to 100.
 - base = 100 − (population in billions)^1.4, the penalty at most 90.
