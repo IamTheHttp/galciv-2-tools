@@ -116,6 +116,14 @@ const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);
 {
+  // A Manufacturing Capital (+100%) in place of Earth's Innovation Complex doubles the buildings' industry.
+  const bonus = parse(fs.readFileSync(path.join(__dirname, '../local-data/saves/new3-1.sav'))), home = bonus.planets.find(p => p.name === 'Earth');
+  const numbers = () => { const r = colonies(bonus, 0)[0]; return [r.industry, r.industryBonus, r.research, r.researchBonus]; }, before = numbers();
+  const place = home.tiles.find(t => t.name === 'Innovation Complex' && t.finished);
+  place.rule = bonus.improvements.findIndex(r => r.S_InternalName === 'ManufacturingCapital');
+  assert.deepStrictEqual(numbers(), [2 * before[0], 100, before[2], 0]);
+  place.rule = bonus.improvements.findIndex(r => r.S_InternalName === 'TechnologyCapital');
+  assert.deepStrictEqual(numbers(), [before[0], 0, 2 * before[2] + 1, 100]);
   // XTR-17 has a quality bonus of 24%: base 4 shows 4, base 5 shows 6. Each finished terraforming building adds 1.
   const file = fs.readFileSync(path.join(__dirname, '../local-data/saves/new3-1.sav')), planetOf = b => parse(b).planets.find(p => p.name === 'XTR-17');
   const head = Buffer.concat([Buffer.from([6, 0, 0, 0]), Buffer.from('XTR-17'), Buffer.from([26, 0, 0, 0])]);

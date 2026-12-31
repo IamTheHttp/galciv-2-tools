@@ -62,8 +62,10 @@ body.over #drop { border-color: var(--accent); }
 [title] { cursor: help; }
 [hidden] { display: none !important; }
 tbody td:first-child { white-space: nowrap; }
+@media (max-width: 1560px) { th button, td { padding: 7px 6px; } }
 @media (max-width: 1400px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
-@media (max-width: 1150px) { main { padding: 10px 8px 24px; } th button, td { padding: 6px 3px; } body { font-size: 12px; } .pop { min-width: 0; } }
+@media (max-width: 1250px) { main { padding: 10px 8px 24px; } th button, td { padding: 6px 3px; } body { font-size: 12px; } .pop { min-width: 0; } }
+@media (max-width: 1100px) { th button, td { padding: 6px 2px; } body { font-size: 11px; } }
 @media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
 </style>
 </head>
@@ -331,8 +333,10 @@ tbody td:first-child { white-space: nowrap; }
       const copy = str(str(e + 236).end), baseQuality = i32(copy.end + 12), qualityBonus = i32(copy.end + 324);
       check(baseQuality >= 0 && baseQuality <= 100, `${name.value}: the planet quality is out of range`);
       check(i32(copy.end + 20) === 144 && i32(copy.end + 168) === 144 && Math.abs(qualityBonus) <= 1000, `${name.value}: the planet quality bonus is out of range`);
+      const productionBonus = i32(copy.end + 332), researchBonus = i32(copy.end + 348);
+      check(Math.abs(productionBonus) <= 1000 && Math.abs(researchBonus) <= 1000, `${name.value}: a planet bonus is out of range`);
       const owned = i32(e + 4) >= 0, special = owned ? built(r, name.value) : {};
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality: baseQuality, baseQuality, qualityBonus, terraformed: 0, improvements: special,
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality: baseQuality, baseQuality, qualityBonus, productionBonus, researchBonus, terraformed: 0, improvements: special,
         tiles: owned ? tiles(r, name.value, special) : [] };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
@@ -495,6 +499,10 @@ tbody td:first-child { white-space: nowrap; }
     return { distance, industry: Math.max(1, Math.trunc(fround(share * base.value))) };
   }
 
+  // Output of a planet's buildings with its bonuses in %, as the game rounds it. Any building or planet bonus adds 1 research.
+  const madeIndustry = (points, bonus) => fround(fround(fround(bonus / 100) + 1) * points);
+  const madeResearch = (points, own, civ) => Math.max(0, Math.trunc(fround(points + points * (own + civ) / 100)) + (own > 0 && points > 0 ? 1 : 0));
+
   // The parts of a civilization's bonus. rest: race, political party and Mining modules, which the save doesn't separate.
   const RESOURCE_BONUS = 5, RESOURCE_OF = { 0: 3, 4: 4, 9: 1 };
   function bonusParts(save, owner, slot) {
@@ -543,16 +551,20 @@ tbody td:first-child { white-space: nowrap; }
       };
       const mining = save.miningBases.filter(b => b.planet === planet.id && b.owner === owner && b.kind === 4).map(b => ({ name: b.name, value: b.value, ...mined(b, planet) }));
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
+      const baseIndustry = sum('Industry'), industryBonus = Math.max(0, sum('ManufactureBonus')), sent = mining.reduce((a, b) => a + b.industry, 0);
+      const baseResearch = sum('Research'), ownResearch = sum('ResearchBonus') + planet.researchBonus, civResearch = civ.abilities[8];
       const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
       return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
         name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
-        industry: sum('Industry') + mining.reduce((a, b) => a + b.industry, 0), mining, research: sum('Research'),
+        industry: Math.trunc(madeIndustry(baseIndustry, industryBonus) + sent), baseIndustry, industryBonus, mining,
+        research: madeResearch(baseResearch, ownResearch, civResearch), baseResearch, researchBonus: ownResearch + civResearch, civResearch, planetResearch: planet.researchBonus,
+        socialBonus: civ.abilities[6] + planet.productionBonus, militaryBonus: civ.abilities[7] + planet.productionBonus,
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
         growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0 }, 1), average: gain(1),
         baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
-          industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), economy: b.rule.EconomicBonus || 0,
+          industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), industryBonus: b.rule.ManufactureBonus || 0, researchBonus: b.rule.ResearchBonus || 0, economy: b.rule.EconomicBonus || 0,
           morale: b.rule.MoraleBonus || 0, influence: b.rule.PrestigeBonus || 0, growth: b.rule.PopulationGrowthBonus || 0, food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
     const shared = civInfluence([...rows].sort((a, b) => a.id - b.id).map(r => r.influence), civInfluenceBonus);
@@ -604,8 +616,14 @@ const COLUMNS = [
   { key: 'population', label: 'Population', text: r => billions(r.population) },
   { key: 'max', label: 'Max population', text: r => r.stop < r.max ? `${r.stop / 1000} B of ${r.max / 1000} B` : r.max / 1000 + ' B', tone: r => r.stop < r.max ? 'amber' : '',
     title: r => (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
-  { key: 'industry', label: 'Industry', title: r => [list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
-  { key: 'research', label: 'Research', title: r => list(r, 'research') },
+  { key: 'industryBonus', label: 'Industry bonus', text: r => signed(r.industryBonus),
+    title: r => [...r.built.filter(b => b.industryBonus).map(b => `${b.name}: ${signed(b.industryBonus)}`), 'It raises the buildings, not the asteroid mining.',
+      `Later, on the points you spend: social ${signed(r.socialBonus)}, military ${signed(r.militaryBonus)}. Starbases near the planet are not included.`].join('\n') },
+  { key: 'industry', label: 'Max industry', title: r => ['At 100% capacity', list(r, 'industry'), `Buildings ${r.baseIndustry} ${signed(r.industryBonus)}`, ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
+  { key: 'researchBonus', label: 'Research bonus', text: r => signed(r.researchBonus),
+    title: r => [`Civilization: ${signed(r.civResearch)}`, ...(r.planetResearch ? [`Planet: ${signed(r.planetResearch)}`] : []), ...r.built.filter(b => b.researchBonus).map(b => `${b.name}: ${signed(b.researchBonus)}`),
+      'The bonuses are added together. Starbases near the planet are not included.'].join('\n') },
+  { key: 'research', label: 'Max research', title: r => ['At 100% capacity and 100% research', list(r, 'research'), `Buildings ${r.baseResearch} ${signed(r.researchBonus)}`].filter(Boolean).join('\n') },
   { key: 'baseIncome', label: 'Base income', text: r => r.baseIncome.toFixed(1) + ' bc',
     title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
   { key: 'economy', label: 'Economy bonus', text: r => signed(r.economy),

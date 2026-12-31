@@ -15,6 +15,14 @@ least 1. The value is 5, 10, 20 or 30: Basic, Intermediate (Space Mining), Advan
 Mining 3) Industrial. The distance is the larger of the x and y differences in tiles; a straight line rounded down fits too.
 It adds industry only, not research. The game also has code for morale, population and research bases, but the rules have no such modules.
 
+- Planet bonus: the sum of the finished buildings' `ManufactureBonus` (Manufacturing Capital 100).
+- Social and military points get more later: the Social or Military production ability + the planet's bonus (+ 1928) + starbases.
+
+## Research of a planet (exe 0x47AB80, 0x47A000): not checked on a planet with a bonus
+paid = floor(buildings x capacity % x research %)
+made = floor(paid x (1 + `ResearchBonus` + planet bonus (+ 1944) + Research ability)) + starbases, and 1 more when a building or the planet gives a bonus.
+Only the paid part costs bc.
+
 ## Research spending (Earth): fits 3/3
 floor(production in use × research %). 34% → 5, 20% → 3. The other civs don't fit.
 Earth can't tell industry from research: the capital gives 24 of each, so the 24 may be the `Research` value.

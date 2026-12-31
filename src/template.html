@@ -62,8 +62,10 @@ body.over #drop { border-color: var(--accent); }
 [title] { cursor: help; }
 [hidden] { display: none !important; }
 tbody td:first-child { white-space: nowrap; }
+@media (max-width: 1560px) { th button, td { padding: 7px 6px; } }
 @media (max-width: 1400px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
-@media (max-width: 1150px) { main { padding: 10px 8px 24px; } th button, td { padding: 6px 3px; } body { font-size: 12px; } .pop { min-width: 0; } }
+@media (max-width: 1250px) { main { padding: 10px 8px 24px; } th button, td { padding: 6px 3px; } body { font-size: 12px; } .pop { min-width: 0; } }
+@media (max-width: 1100px) { th button, td { padding: 6px 2px; } body { font-size: 11px; } }
 @media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
 </style>
 </head>
@@ -113,8 +115,14 @@ const COLUMNS = [
   { key: 'population', label: 'Population', text: r => billions(r.population) },
   { key: 'max', label: 'Max population', text: r => r.stop < r.max ? `${r.stop / 1000} B of ${r.max / 1000} B` : r.max / 1000 + ' B', tone: r => r.stop < r.max ? 'amber' : '',
     title: r => (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
-  { key: 'industry', label: 'Industry', title: r => [list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
-  { key: 'research', label: 'Research', title: r => list(r, 'research') },
+  { key: 'industryBonus', label: 'Industry bonus', text: r => signed(r.industryBonus),
+    title: r => [...r.built.filter(b => b.industryBonus).map(b => `${b.name}: ${signed(b.industryBonus)}`), 'It raises the buildings, not the asteroid mining.',
+      `Later, on the points you spend: social ${signed(r.socialBonus)}, military ${signed(r.militaryBonus)}. Starbases near the planet are not included.`].join('\n') },
+  { key: 'industry', label: 'Max industry', title: r => ['At 100% capacity', list(r, 'industry'), `Buildings ${r.baseIndustry} ${signed(r.industryBonus)}`, ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
+  { key: 'researchBonus', label: 'Research bonus', text: r => signed(r.researchBonus),
+    title: r => [`Civilization: ${signed(r.civResearch)}`, ...(r.planetResearch ? [`Planet: ${signed(r.planetResearch)}`] : []), ...r.built.filter(b => b.researchBonus).map(b => `${b.name}: ${signed(b.researchBonus)}`),
+      'The bonuses are added together. Starbases near the planet are not included.'].join('\n') },
+  { key: 'research', label: 'Max research', title: r => ['At 100% capacity and 100% research', list(r, 'research'), `Buildings ${r.baseResearch} ${signed(r.researchBonus)}`].filter(Boolean).join('\n') },
   { key: 'baseIncome', label: 'Base income', text: r => r.baseIncome.toFixed(1) + ' bc',
     title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
   { key: 'economy', label: 'Economy bonus', text: r => signed(r.economy),

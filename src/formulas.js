@@ -62,6 +62,10 @@
     return { distance, industry: Math.max(1, Math.trunc(fround(share * base.value))) };
   }
 
+  // Output of a planet's buildings with its bonuses in %, as the game rounds it. Any building or planet bonus adds 1 research.
+  const madeIndustry = (points, bonus) => fround(fround(fround(bonus / 100) + 1) * points);
+  const madeResearch = (points, own, civ) => Math.max(0, Math.trunc(fround(points + points * (own + civ) / 100)) + (own > 0 && points > 0 ? 1 : 0));
+
   // The parts of a civilization's bonus. rest: race, political party and Mining modules, which the save doesn't separate.
   const RESOURCE_BONUS = 5, RESOURCE_OF = { 0: 3, 4: 4, 9: 1 };
   function bonusParts(save, owner, slot) {
@@ -110,16 +114,20 @@
       };
       const mining = save.miningBases.filter(b => b.planet === planet.id && b.owner === owner && b.kind === 4).map(b => ({ name: b.name, value: b.value, ...mined(b, planet) }));
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
+      const baseIndustry = sum('Industry'), industryBonus = Math.max(0, sum('ManufactureBonus')), sent = mining.reduce((a, b) => a + b.industry, 0);
+      const baseResearch = sum('Research'), ownResearch = sum('ResearchBonus') + planet.researchBonus, civResearch = civ.abilities[8];
       const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
       return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
         name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
-        industry: sum('Industry') + mining.reduce((a, b) => a + b.industry, 0), mining, research: sum('Research'),
+        industry: Math.trunc(madeIndustry(baseIndustry, industryBonus) + sent), baseIndustry, industryBonus, mining,
+        research: madeResearch(baseResearch, ownResearch, civResearch), baseResearch, researchBonus: ownResearch + civResearch, civResearch, planetResearch: planet.researchBonus,
+        socialBonus: civ.abilities[6] + planet.productionBonus, militaryBonus: civ.abilities[7] + planet.productionBonus,
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
         growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0 }, 1), average: gain(1),
         baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
-          industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), economy: b.rule.EconomicBonus || 0,
+          industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), industryBonus: b.rule.ManufactureBonus || 0, researchBonus: b.rule.ResearchBonus || 0, economy: b.rule.EconomicBonus || 0,
           morale: b.rule.MoraleBonus || 0, influence: b.rule.PrestigeBonus || 0, growth: b.rule.PopulationGrowthBonus || 0, food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
     const shared = civInfluence([...rows].sort((a, b) => a.id - b.id).map(r => r.influence), civInfluenceBonus);
