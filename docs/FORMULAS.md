@@ -116,7 +116,7 @@ Function 0x479B30, per turn in millions, for approval of 41% or more:
   41-75% approval, × 1.25 for 76-99%, × 2 for 100%, floored each time.
 - Growth bonus: the civilization's ability + the buildings' `PopulationGrowthBonus`. A planet value (planet + 1924) and a value of
   starbases (0x478B60) also count; their place in the save is unknown.
-- No growth above 20 × (quality + 1)³ million (quality 4: 2.5 billion; 6: 6.9; 10: 26.6), not seen on a save yet, or at 20-40% approval. Below 20% the planet loses 10%.
+- No growth above 20 × (quality + 1)³ million (quality 4: 2.5 billion; 5: 4.32; 6: 6.9; 10: 26.6; 4 and 5 confirmed in the game), or at 20-40% approval. Below 20% the planet loses 10%.
 - The 11: seven colonies from `mars.sav` to `turn2.sav`, and Mars 100, 106, 112, 117, 120 read in the game.
 
 ### Approval: from the exe, fits the player's 14/14
