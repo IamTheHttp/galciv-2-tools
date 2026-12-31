@@ -86,7 +86,11 @@ Values the player read in the game, both as the lead predicts:
 - 8000 to 8075 million in one turn: 75 × 1 (approval 41-75%).
 - 8075 to 8225 million in the next turn, at 100% approval: 75 × 2.
 
-Not checked: the 3% part (it applies below 2500 million), the growth bonuses, and approval of 0-40% and 76-99%.
+Mars at 100 million and 79% approval grew to 106 in one turn (read in the game). The lead gives 103.75, so it's wrong here.
+Two rules fit: growth × 2 from about 75% approval (3% × 2), or a base of 5% with the × 1.25 (6.25%). An 8000 million planet
+at 76-99% approval decides: +150 or +94.
+
+Not checked: the growth bonuses, and approval of 0-40%.
 
 ### Lead 18 on an Entertainment Network
 Cost 55, price 442 bc for the Terrans (the player read it in the game): floor(floor(55^1.1) × 6 × 0.9) = 442. The 0.9 fits the
