@@ -9,7 +9,7 @@ for (const file of files) {
   console.table(s.civs.map(({ abilities, traits, homePlanet, homeStar, shortName, leader, ...c }) => c));
   console.table(s.colonies.map(c => ({ ...c, planet: s.planets.find(p => p.id === c.planet).name, owner: s.civs[c.owner].shortName })));
   console.log('Your abilities:', s.civs[0].abilities.map((v, k) => v && `${ABILITY_NAMES[k] || 'slot ' + k} ${v}`).filter(Boolean).join(', '));
-  for (const p of s.planets.filter(x => x.owner >= 0)) console.log(`${p.name}:`, p.improvements);
+  for (const p of s.planets.filter(x => x.owner >= 0)) console.log(`${p.name}:`, p.tiles.map(t => t.name + (t.finished ? '' : ` ${t.done}/${t.cost}`) + (t.multiplier > 1 ? ` x${t.multiplier}` : '')).join(', '));
   console.table(s.influenceMap);
   for (const [name, list] of Object.entries(s.raw.sections)) {
     let size = 0, read = 0;

@@ -26,21 +26,25 @@
     return turns;
   }
 
+  // The tile bonus kinds that multiply each output.
+  const TILE_BONUS = { Industry: [3, 8], Research: [1, 6] };
+
   // One row per colony of a civilization. approval: a value to try instead of the save's.
   function colonies(save, owner, approval) {
-    const rules = new Map(save.improvements.map(r => [r.S_InternalName, r]));
     const bonus = save.civs[owner].abilities[5];
     return save.colonies.filter(c => c.owner === owner).map(c => {
       const planet = save.planets.find(p => p.id === c.planet);
-      const built = Object.entries(planet.improvements).filter(([name, count]) => count && rules.has(name))
-        .map(([name, count]) => ({ count, rule: rules.get(name) }));
-      const sum = key => built.reduce((a, b) => a + b.count * (b.rule[key] || 0), 0);
+      const built = planet.tiles.filter(t => t.finished).map(t => ({ tile: t, rule: save.improvements[t.rule] }));
+      const factor = (b, key) => (TILE_BONUS[key] || []).includes(b.tile.bonusKind) ? b.tile.multiplier : 1;
+      const value = (b, key) => (b.rule[key] || 0) * factor(b, key);
+      const sum = key => built.reduce((a, b) => a + value(b, key), 0);
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
       const tried = approval === undefined ? c.approval : Math.max(c.approval, approval);
       return { name: planet.name, population: c.population, max, industry: sum('Industry'), research: sum('Research'),
         approval: c.approval, growth: growth(c.population, tried, bonus, max), growthFast: growth(c.population, tried, bonus, max, FAST),
         turns: turnsToMax(c.population, tried, bonus, max, FAST), turnsSlow: turnsToMax(c.population, tried, bonus, max, SLOW),
-        built: built.map(b => ({ name: b.rule.S_Name, count: b.count, industry: b.rule.Industry || 0, research: b.rule.Research || 0,
+        built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
+          industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'),
           food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
   }

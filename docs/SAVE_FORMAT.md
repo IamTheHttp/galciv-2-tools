@@ -22,7 +22,11 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | +0 | planet id | inferred: matches the colonies' planet id, 6/6 |
 | +4 | owner civ, −1 = none | inferred: matches the colonies' owner, 6/6 |
 | +28, +32 | x, y (floats) | inferred |
-| before the int 32 and the height map text (`Data\HeightMaps\...` or `RandomHtMap_...`) | count, then per improvement its name and the number built | confirmed on Earth: Starport 1, Capital 1; Innovation Complex 0 is not built. Mars: Initial Colony 1 |
+| before the int 32 and the height map text (`Data\HeightMaps\...` or `RandomHtMap_...`) | count, then per one-per-planet improvement its name and the number placed, finished or not | each one is also on a tile, on all test saves |
+| one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost` |
+
+Tile bonus kinds seen: 1 (×2) and 6 (×4) research, 3 (×2) and 8 (×4) industry, 4 (×2) unknown. Inferred from the buildings that
+the civilizations put there; the effect on the output is not confirmed in the game.
 
 ## Civs
 Record + 16: 15 strings (name, short name, leader, home planet, home star, images, videos, race key), int, race, 2 ints,

@@ -238,7 +238,7 @@ body.over #drop { border-color: var(--accent); }
     const colonySection = records('Colonies', civSection.end, 'RallyPoints');
     const shipSection = records('Ships', colonySection.end, 'Fleets');
 
-    // An owned planet's improvements: a count, then name and number built (0 = not built). The list ends at the int 32
+    // An owned planet's one-per-planet improvements: a count, then name and number placed, finished or not. The list ends at the int 32
     // before the height map's text; a number built can also look like a count, so the longest list is the real one.
     const tryStr = (o, end) => {
       const n = o + 4 <= end ? view.getUint32(o, true) : 0;
@@ -271,9 +271,31 @@ body.over #drop { border-color: var(--accent); }
       return found.list;
     }
 
+    // Buildings by tile: int 1, improvement number, 32, shields done, cost, finished, x, y, the number again, a text,
+    // the tile's bonus kind and multiplier.
+    function tiles(r, planet, special) {
+      const list = [], end = r.start + r.size;
+      for (let o = r.start; o < end - 48; o++) {
+        if (view.getInt32(o, true) !== 1 || view.getInt32(o + 8, true) !== 32) continue;
+        const at = n => view.getInt32(o + 4 * n, true), rule = improvements[at(1)];
+        if (!rule || at(8) !== at(1) || at(4) !== (rule.Cost || 0) || (at(5) !== 0 && at(5) !== 1)) continue;
+        const text = tryStr(o + 36, end);
+        if (!text || text.end + 8 > end) continue;
+        list.push({ name: rule.S_InternalName, rule: at(1), done: at(3), cost: at(4), finished: at(5) === 1, x: at(6), y: at(7),
+          bonusKind: view.getInt32(text.end, true), multiplier: view.getFloat32(text.end + 4, true) });
+        mark(o, text.end + 8 - o);
+        o = text.end + 7;
+      }
+      for (const t of list) check(t.multiplier >= 1 && t.multiplier <= 20, `${planet}: a tile bonus is out of range`);
+      for (const [name, count] of Object.entries(special)) check(!count || list.some(t => t.name === name), `${planet}: ${name} is on no tile`);
+      return list;
+    }
+
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), improvements: i32(e + 4) >= 0 ? built(r, name.value) : {} };
+      const owned = i32(e + 4) >= 0, special = owned ? built(r, name.value) : {};
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), improvements: special,
+        tiles: owned ? tiles(r, name.value, special) : [] };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
 
@@ -367,21 +389,25 @@ body.over #drop { border-color: var(--accent); }
     return turns;
   }
 
+  // The tile bonus kinds that multiply each output.
+  const TILE_BONUS = { Industry: [3, 8], Research: [1, 6] };
+
   // One row per colony of a civilization. approval: a value to try instead of the save's.
   function colonies(save, owner, approval) {
-    const rules = new Map(save.improvements.map(r => [r.S_InternalName, r]));
     const bonus = save.civs[owner].abilities[5];
     return save.colonies.filter(c => c.owner === owner).map(c => {
       const planet = save.planets.find(p => p.id === c.planet);
-      const built = Object.entries(planet.improvements).filter(([name, count]) => count && rules.has(name))
-        .map(([name, count]) => ({ count, rule: rules.get(name) }));
-      const sum = key => built.reduce((a, b) => a + b.count * (b.rule[key] || 0), 0);
+      const built = planet.tiles.filter(t => t.finished).map(t => ({ tile: t, rule: save.improvements[t.rule] }));
+      const factor = (b, key) => (TILE_BONUS[key] || []).includes(b.tile.bonusKind) ? b.tile.multiplier : 1;
+      const value = (b, key) => (b.rule[key] || 0) * factor(b, key);
+      const sum = key => built.reduce((a, b) => a + value(b, key), 0);
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
       const tried = approval === undefined ? c.approval : Math.max(c.approval, approval);
       return { name: planet.name, population: c.population, max, industry: sum('Industry'), research: sum('Research'),
         approval: c.approval, growth: growth(c.population, tried, bonus, max), growthFast: growth(c.population, tried, bonus, max, FAST),
         turns: turnsToMax(c.population, tried, bonus, max, FAST), turnsSlow: turnsToMax(c.population, tried, bonus, max, SLOW),
-        built: built.map(b => ({ name: b.rule.S_Name, count: b.count, industry: b.rule.Industry || 0, research: b.rule.Research || 0,
+        built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
+          industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'),
           food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
   }
@@ -396,7 +422,7 @@ body.over #drop { border-color: var(--accent); }
 const $ = id => document.getElementById(id);
 const billions = millions => (millions / 1000).toFixed(3) + ' B';
 const range = (a, b) => a === b ? `${a}` : `${a}–${b}`;
-const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}${b.count > 1 ? ' × ' + b.count : ''}: ${b[key]}`).join('\n');
+const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${b[key]}${b[key + 'Factor'] > 1 ? ` (tile bonus × ${b[key + 'Factor']})` : ''}`).join('\n');
 const COLUMNS = [
   { key: 'name', label: 'Colony' },
   { key: 'population', label: 'Population', text: r => billions(r.population) },
