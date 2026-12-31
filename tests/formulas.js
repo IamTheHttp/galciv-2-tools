@@ -127,6 +127,10 @@ assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].in
   assert.deepStrictEqual(numbers(), [before[0], 0, 2 * before[2] + 1, 100]);
   // Upgraded factories, a Manufacturing Capital and terraformed planets.
   assert.deepStrictEqual(colonies(load('cap.sav'), 0).map(r => [r.name, r.quality, r.industryBonus, r.industry]), [['Earth', 12, 100, 120], ['Mars', 8, 0, 24], ['XTR-17', 5, 0, 12], ['Novaria I', 8, 0, 15]]);
+  // A Thalan capital has cost 1 in the save and 0 in the rules.
+  const thalan = load('newgame.sav');
+  assert(thalan.planets.find(p => p.name === 'Thala').tiles.some(t => t.name === 'CapitalCity' && t.cost === 1));
+  for (const r of colonies(thalan, 0)) assert.deepStrictEqual([r.usedIndustry, r.usedResearch], [r.gameIndustry, r.gameResearch], r.name);
   // XTR-17 has a quality bonus of 24%: base 4 shows 4, base 5 shows 6. Each finished terraforming building adds 1.
   const file = fs.readFileSync(path.join(__dirname, '../local-data/saves/new3-1.sav')), planetOf = b => parse(b).planets.find(p => p.name === 'XTR-17');
   const head = Buffer.concat([Buffer.from([6, 0, 0, 0]), Buffer.from('XTR-17'), Buffer.from([26, 0, 0, 0])]);

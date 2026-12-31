@@ -24,7 +24,7 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | +28, +32 | x, y (floats) | inferred |
 | +236 | text: a name, then the planet's name again; 12 bytes after it the base planet quality, 324 / 332 / 348 bytes after it the planet's quality / production / research bonus in % | base: fits growth and approval, Earth 10, Mars 4, Altaria 12. Bonus: exe 0x52A133, 24 on XTR-17 |
 | before the int 32 and the height map text (`Data\HeightMaps\...` or `RandomHtMap_...`) | count, then per one-per-planet improvement its name and the number placed, finished or not | each one is also on a tile, on all test saves |
-| one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost`, and is lower for an upgrade: Factory 36 of 70 |
+| one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost`, is lower for an upgrade (Factory 36 of 70), and is 1 for a Thalan capital (rules: 0) |
 | an upgrade in the queue | the same start, without a tile multiplier after the text; not finished | on `cap.sav` |
 
 Tile bonus kinds seen: 1 (×2) and 6 (×4) research, 3 (×2) and 8 (×4) industry, 4 (×2) unknown. Inferred from the buildings that
