@@ -20,6 +20,9 @@ Social and military spending are 0 on Earth in these saves.
 sqrt(population) × tax rate × (1 + Economics %) × f, floored.
 - Earth: f is 0.955–0.986 at 33% tax (74% approval) and 0.894–0.915 at 50% tax (44% approval). Whether f depends on
   approval or on the tax rate is open.
+- Economic bonus of a colony = the civilization's Economics + the `EconomicBonus` of its finished buildings (Earth 10 + 25 = 35,
+  Mars 10). Adding is assumed: adding and multiplying both fit the player's 7 values at 33% tax. A planet with more bonus
+  buildings can decide it.
 - AI civs: f = 0.6 fits 5/5 on `turn1-tax50.sav`, 2/5 on `turn1.sav`. The 0.6 is a fitted value.
 
 ## Net income: confirmed on one turn

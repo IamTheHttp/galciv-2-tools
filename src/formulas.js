@@ -31,7 +31,7 @@
 
   // One row per colony of a civilization. approval: a value to try instead of the save's.
   function colonies(save, owner, approval) {
-    const bonus = save.civs[owner].abilities[5];
+    const civEconomy = save.civs[owner].abilities[0], bonus = save.civs[owner].abilities[5];
     return save.colonies.filter(c => c.owner === owner).map(c => {
       const planet = save.planets.find(p => p.id === c.planet);
       const built = planet.tiles.filter(t => t.finished).map(t => ({ tile: t, rule: save.improvements[t.rule] }));
@@ -41,11 +41,12 @@
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
       const tried = approval === undefined ? c.approval : Math.max(c.approval, approval);
       return { name: planet.name, population: c.population, max, industry: sum('Industry'), research: sum('Research'),
+        economy: civEconomy + sum('EconomicBonus'), civEconomy,
         approval: c.approval, growth: growth(c.population, tried, bonus, max), growthFast: growth(c.population, tried, bonus, max, FAST),
         turns: turnsToMax(c.population, tried, bonus, max, FAST), turnsSlow: turnsToMax(c.population, tried, bonus, max, SLOW),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'),
-          food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
+          economy: b.rule.EconomicBonus || 0, food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
   }
 

@@ -59,6 +59,7 @@ assert.deepStrictEqual(colonies(turn2, 0).map(pick), [['Earth', 8075, 12000, 24,
 // Earth has a finished factory on a ×4 tile; its lab, and the Entertainment Network on Mars, are not finished.
 const quick = load('quick.sav');
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.name, r.industry, r.research, r.max]), [['Earth', 40, 24, 12000], ['Mars', 12, 12, 8000]]);
+assert.deepStrictEqual(colonies(quick, 0).map(r => [r.civEconomy, r.economy]), [[10, 35], [10, 10]]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
 assert.deepStrictEqual([undefined, 76, 100].map(a => colonies(turn2, 0, a)[0].turns), [53, 43, 27]);
