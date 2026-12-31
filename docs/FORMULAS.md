@@ -57,6 +57,14 @@ Income per turn, with S = the map's width in sectors of 15 tiles (4 on these sav
 - Number of routes: 1 + the trade routes ability, at most 12 (United Planets votes can change the 1 and set a lower limit).
 - One race bonus (type 6) adds 8 more per year; which race has it isn't known.
 
+## Planet class (exe 0x528190): not checked on a terraformed planet
+class = floor(base x (100 + planet bonus % + Planet quality ability) / 100) + terraforming buildings finished
+
+- A building with `PlanetQualityChange` changes the base.
+
+## Creativity (exe 0x476AF0): not checked in the game
+Each turn: a random number from 0 to 999 below the Creativity ability completes the technology in research. 25 = 2.5% per turn.
+
 ## Government (exe 0x47A720, 0x470370, 0x6D6640, 0x6D6750, 0x6D68C0, 0x5DF54F): not checked in the game
 Civilization + 69364: 0 Imperial, 1 Republic, 2 Democracy, 3 Federation.
 

@@ -115,4 +115,22 @@ assert.deepStrictEqual(starbases(load('turn1.sav'), 0).map(b => names(b.add)), [
 const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);
+{
+  // XTR-17 has a quality bonus of 24%: base 4 shows 4, base 5 shows 6. Each finished terraforming building adds 1.
+  const file = fs.readFileSync(path.join(__dirname, '../local-data/saves/new3-1.sav')), planetOf = b => parse(b).planets.find(p => p.name === 'XTR-17');
+  const head = Buffer.concat([Buffer.from([6, 0, 0, 0]), Buffer.from('XTR-17'), Buffer.from([26, 0, 0, 0])]);
+  let o = file.indexOf(head) + 10 + 236;
+  o += 4 + file.readUInt32LE(o);
+  o += 4 + file.readUInt32LE(o);
+  assert.deepStrictEqual([file.readInt32LE(o + 12), file.readInt32LE(o + 324), planetOf(file).quality], [4, 24, 4]);
+  const changed = Buffer.from(file);
+  changed.writeInt32LE(5, o + 12);
+  assert.strictEqual(planetOf(changed).quality, 6);
+  const name = Buffer.alloc(16);
+  name.write('Colonies');
+  let r = changed.indexOf(name) + 24;
+  while (changed.readInt32LE(r + 4 + 28) !== 26) r += 4 + changed.readUInt32LE(r);
+  changed.writeInt32LE(2, r + 4 + changed.readUInt32LE(r) - 24);
+  assert.strictEqual(planetOf(changed).quality, 8);
+}
 console.log('all formula checks pass');

@@ -232,10 +232,11 @@
 
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
-      const copy = str(str(e + 236).end), quality = i32(copy.end + 12);
-      check(quality >= 0 && quality <= 100, `${name.value}: the planet quality is out of range`);
+      const copy = str(str(e + 236).end), baseQuality = i32(copy.end + 12), qualityBonus = i32(copy.end + 324);
+      check(baseQuality >= 0 && baseQuality <= 100, `${name.value}: the planet quality is out of range`);
+      check(i32(copy.end + 20) === 144 && i32(copy.end + 168) === 144 && Math.abs(qualityBonus) <= 1000, `${name.value}: the planet quality bonus is out of range`);
       const owned = i32(e + 4) >= 0, special = owned ? built(r, name.value) : {};
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality, improvements: special,
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality: baseQuality, baseQuality, qualityBonus, terraformed: 0, improvements: special,
         tiles: owned ? tiles(r, name.value, special) : [] };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
@@ -281,12 +282,17 @@
       population: i32(r.start), approval: i32(r.start + 4), taxRevenue: i32(r.start + 12), spending: i32(r.start + 16),
       production: i32(r.start + 32), researchSpending: i32(r.start + 108),
       owner: i32(r.start + 24), planet: i32(r.start + 28),
+      terraformed: i32(r.start + r.size - 24), last: i32(r.start + r.size - 20),
     }));
     for (const c of colonies) {
       const planet = planets.find(p => p.id === c.planet);
       check(planet && planet.owner === c.owner && civs[c.owner], `A colony on planet ${c.planet} doesn't match its planet's owner`);
       check(planet.improvements.CapitalCity || planet.improvements.InitialColony, planet.name + ' has no capital or colony building');
       percent(c.approval, planet.name + ' approval');
+      check(c.last === 16 && c.terraformed >= 0 && c.terraformed <= 100, planet.name + ': the count of terraformed tiles is out of range');
+      // The class the game shows (exe 0x528190).
+      planet.terraformed = c.terraformed;
+      planet.quality = Math.floor(planet.baseQuality * (100 + Math.max(-99, planet.qualityBonus + civs[c.owner].abilities[18])) / 100) + c.terraformed;
     }
     const resources = records('Resources', planetSection.end, 'AscensionCrystals').list.map(r => {
       const e = str(r.start + 4).end, type = i32(e + 236);

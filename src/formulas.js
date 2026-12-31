@@ -112,7 +112,7 @@
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
       const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
       return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
-        name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), 
+        name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
         industry: sum('Industry') + mining.reduce((a, b) => a + b.industry, 0), mining, research: sum('Research'),
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),

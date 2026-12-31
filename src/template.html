@@ -108,7 +108,8 @@ const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${
 const parts = (p, show) => [['Technology and events', p.technology], [`${p.resource} (${p.count} starbase${p.count === 1 ? '' : 's'})`, p.resources], ['Race, party or Mining modules', p.rest]]
   .filter(x => x[1]).map(([name, v]) => `${name} ${show(v)}`);
 const COLUMNS = [
-  { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` },
+  { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` + (r.quality === r.baseQuality ? '' : `\nBase ${r.baseQuality}`
+      + (r.terraformed ? `\nTerraformed tiles +${r.terraformed}` : '') + (r.quality - r.baseQuality - r.terraformed ? `\nBonus ${r.quality - r.baseQuality - r.terraformed > 0 ? '+' : ''}${r.quality - r.baseQuality - r.terraformed}` : '')) },
   { key: 'population', label: 'Population', text: r => billions(r.population) },
   { key: 'max', label: 'Max population', text: r => r.stop < r.max ? `${r.stop / 1000} B of ${r.max / 1000} B` : r.max / 1000 + ' B', tone: r => r.stop < r.max ? 'amber' : '',
     title: r => (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },

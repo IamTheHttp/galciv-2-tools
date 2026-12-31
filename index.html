@@ -328,10 +328,11 @@ tbody td:first-child { white-space: nowrap; }
 
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
-      const copy = str(str(e + 236).end), quality = i32(copy.end + 12);
-      check(quality >= 0 && quality <= 100, `${name.value}: the planet quality is out of range`);
+      const copy = str(str(e + 236).end), baseQuality = i32(copy.end + 12), qualityBonus = i32(copy.end + 324);
+      check(baseQuality >= 0 && baseQuality <= 100, `${name.value}: the planet quality is out of range`);
+      check(i32(copy.end + 20) === 144 && i32(copy.end + 168) === 144 && Math.abs(qualityBonus) <= 1000, `${name.value}: the planet quality bonus is out of range`);
       const owned = i32(e + 4) >= 0, special = owned ? built(r, name.value) : {};
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality, improvements: special,
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality: baseQuality, baseQuality, qualityBonus, terraformed: 0, improvements: special,
         tiles: owned ? tiles(r, name.value, special) : [] };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
@@ -377,12 +378,17 @@ tbody td:first-child { white-space: nowrap; }
       population: i32(r.start), approval: i32(r.start + 4), taxRevenue: i32(r.start + 12), spending: i32(r.start + 16),
       production: i32(r.start + 32), researchSpending: i32(r.start + 108),
       owner: i32(r.start + 24), planet: i32(r.start + 28),
+      terraformed: i32(r.start + r.size - 24), last: i32(r.start + r.size - 20),
     }));
     for (const c of colonies) {
       const planet = planets.find(p => p.id === c.planet);
       check(planet && planet.owner === c.owner && civs[c.owner], `A colony on planet ${c.planet} doesn't match its planet's owner`);
       check(planet.improvements.CapitalCity || planet.improvements.InitialColony, planet.name + ' has no capital or colony building');
       percent(c.approval, planet.name + ' approval');
+      check(c.last === 16 && c.terraformed >= 0 && c.terraformed <= 100, planet.name + ': the count of terraformed tiles is out of range');
+      // The class the game shows (exe 0x528190).
+      planet.terraformed = c.terraformed;
+      planet.quality = Math.floor(planet.baseQuality * (100 + Math.max(-99, planet.qualityBonus + civs[c.owner].abilities[18])) / 100) + c.terraformed;
     }
     const resources = records('Resources', planetSection.end, 'AscensionCrystals').list.map(r => {
       const e = str(r.start + 4).end, type = i32(e + 236);
@@ -539,7 +545,7 @@ tbody td:first-child { white-space: nowrap; }
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
       const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
       return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
-        name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), 
+        name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
         industry: sum('Industry') + mining.reduce((a, b) => a + b.industry, 0), mining, research: sum('Research'),
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
@@ -593,7 +599,8 @@ const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${
 const parts = (p, show) => [['Technology and events', p.technology], [`${p.resource} (${p.count} starbase${p.count === 1 ? '' : 's'})`, p.resources], ['Race, party or Mining modules', p.rest]]
   .filter(x => x[1]).map(([name, v]) => `${name} ${show(v)}`);
 const COLUMNS = [
-  { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` },
+  { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` + (r.quality === r.baseQuality ? '' : `\nBase ${r.baseQuality}`
+      + (r.terraformed ? `\nTerraformed tiles +${r.terraformed}` : '') + (r.quality - r.baseQuality - r.terraformed ? `\nBonus ${r.quality - r.baseQuality - r.terraformed > 0 ? '+' : ''}${r.quality - r.baseQuality - r.terraformed}` : '')) },
   { key: 'population', label: 'Population', text: r => billions(r.population) },
   { key: 'max', label: 'Max population', text: r => r.stop < r.max ? `${r.stop / 1000} B of ${r.max / 1000} B` : r.max / 1000 + ' B', tone: r => r.stop < r.max ? 'amber' : '',
     title: r => (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
