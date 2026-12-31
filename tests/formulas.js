@@ -1,7 +1,7 @@
 // node tests/formulas.js: checks docs/FORMULAS.md against the turn 1 saves in local-data/saves.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { parse } = require('../src/gc2save.js');
-const { growth, colonies, SLOW, FAST } = require('../src/formulas.js');
+const { growth, colonies, tax, economyBonus, SLOW, FAST } = require('../src/formulas.js');
 const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/saves', n)));
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
@@ -59,7 +59,20 @@ assert.deepStrictEqual(colonies(turn2, 0).map(pick), [['Earth', 8075, 12000, 24,
 // Earth has a finished factory on a ×4 tile; its lab, and the Entertainment Network on Mars, are not finished.
 const quick = load('quick.sav');
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.name, r.industry, r.research, r.max]), [['Earth', 40, 24, 12000], ['Mars', 12, 12, 8000]]);
-assert.deepStrictEqual(colonies(quick, 0).map(r => [r.civEconomy, r.economy]), [[10, 35], [10, 10]]);
+assert.deepStrictEqual(colonies(quick, 0).map(r => [r.civEconomy, r.economy]), [[10, 37.5], [10, 10]]);
+// Tax of every planet of the player on every save. Adding the two bonuses instead gives a wrong value on 5 of the 9.
+let taxed = 0, added = 0;
+for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick']) {
+  const x = load(f + '.sav');
+  for (const r of colonies(x, 0)) {
+    const c = x.colonies.find(k => x.planets.find(p => p.id === k.planet).name === r.name), of = bonus => tax(r.population, x.civs[0].taxRate, bonus, x.difficulty.value);
+    const buildings = r.built.reduce((a, b) => a + b.economy, 0);
+    assert.strictEqual(of(economyBonus(buildings, r.civEconomy)), c.taxRevenue, `${f} ${r.name} tax`);
+    added += of(buildings + r.civEconomy) === c.taxRevenue;
+    taxed++;
+  }
+}
+assert.deepStrictEqual([taxed, added], [9, 4]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
 assert.deepStrictEqual([undefined, 76, 100].map(a => colonies(turn2, 0, a)[0].turns), [53, 43, 27]);

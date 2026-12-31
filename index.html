@@ -389,6 +389,15 @@ body.over #drop { border-color: var(--accent); }
     return turns;
   }
 
+  // Economic bonus in %: the buildings' sum times the civilization's Economics, which counts as at least 1.
+  const economyBonus = (buildings, civ) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) / 100 - 100;
+
+  // Tax of one of the player's planets, in bc. difficulty: the save's value.
+  function tax(population, taxRate, bonus, difficulty) {
+    const easy = difficulty < 30 ? 1.3 : difficulty < 40 ? 1.2 : difficulty < 50 ? 1.1 : 1;
+    return Math.floor(Math.floor(taxRate ** 0.9) * Math.sqrt(population) / 100 * (1 + bonus / 100) * easy);
+  }
+
   // The tile bonus kinds that multiply each output.
   const TILE_BONUS = { Industry: [3, 8], Research: [1, 6] };
 
@@ -404,7 +413,7 @@ body.over #drop { border-color: var(--accent); }
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
       const tried = approval === undefined ? c.approval : Math.max(c.approval, approval);
       return { name: planet.name, population: c.population, max, industry: sum('Industry'), research: sum('Research'),
-        economy: civEconomy + sum('EconomicBonus'), civEconomy,
+        economy: economyBonus(sum('EconomicBonus'), civEconomy), civEconomy,
         approval: c.approval, growth: growth(c.population, tried, bonus, max), growthFast: growth(c.population, tried, bonus, max, FAST),
         turns: turnsToMax(c.population, tried, bonus, max, FAST), turnsSlow: turnsToMax(c.population, tried, bonus, max, SLOW),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
@@ -413,7 +422,7 @@ body.over #drop { border-color: var(--accent); }
     });
   }
 
-  const api = { SLOW, FAST, growth, turnsToMax, colonies };
+  const api = { SLOW, FAST, growth, turnsToMax, economyBonus, tax, colonies };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -422,7 +431,7 @@ body.over #drop { border-color: var(--accent); }
 'use strict';
 const $ = id => document.getElementById(id);
 const billions = millions => (millions / 1000).toFixed(3) + ' B';
-const signed = n => `${n < 0 ? '−' : '+'}${Math.abs(n)}%`;
+const signed = n => `${n < 0 ? '−' : '+'}${+Math.abs(n).toFixed(1)}%`;
 const range = (a, b) => a === b ? `${a}` : `${a}–${b}`;
 const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${b[key]}${b[key + 'Factor'] > 1 ? ` (tile bonus × ${b[key + 'Factor']})` : ''}`).join('\n');
 const COLUMNS = [
@@ -434,7 +443,7 @@ const COLUMNS = [
   { key: 'research', label: 'Research', title: r => list(r, 'research') },
   { key: 'economy', label: 'Economy bonus', text: r => signed(r.economy),
     title: r => [`Civilization: ${signed(r.civEconomy)}`, ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
-      'Added together (assumed). Starbases are not included.'].join('\n') },
+      'Buildings are added, then multiplied by the civilization. Starbases are not included.'].join('\n') },
   { key: 'approval', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
     title: () => 'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2' },
   { key: 'growth', label: 'Growth', text: r => r.population >= r.max ? 'full' : `+${range(r.growth, r.growthFast)} M${r.growth === r.growthFast ? '' : '~'}`,

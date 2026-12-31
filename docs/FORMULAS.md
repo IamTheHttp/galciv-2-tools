@@ -16,14 +16,20 @@ capacity % × their %. Industry never becomes research, and 1 bc is paid per poi
 Research differ.
 Social and military spending are 0 on Earth in these saves.
 
-## Tax revenue: open
-sqrt(population) × tax rate × (1 + Economics %) × f, floored.
-- Earth: f is 0.955–0.986 at 33% tax (74% approval) and 0.894–0.915 at 50% tax (44% approval). Whether f depends on
-  approval or on the tax rate is open.
-- Economic bonus of a colony = the civilization's Economics + the `EconomicBonus` of its finished buildings (Earth 10 + 25 = 35,
-  Mars 10). Adding is assumed: adding and multiplying both fit the player's 7 values at 33% tax. A planet with more bonus
-  buildings can decide it.
-- AI civs: f = 0.6 fits 5/5 on `turn1-tax50.sav`, 2/5 on `turn1.sav`. The 0.6 is a fitted value.
+## Tax revenue (player's planets): from the exe, fits 9/9
+`GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
+
+floor(floor(tax rate^0.9) × √population / 100 × (1 + buildings) × (1 + planet value) × (1 + Economics) × difficulty)
+
+- Buildings: the sum of `EconomicBonus`, at least 0 (0x47C0B0 keeps the sum per colony, 0x521D50 reads the value).
+- Planet value: planet + 1916, added to at 0x660ED0. Probably starbases; its place in the save is unknown.
+- Economics: the civilization's ability (0x46B400), at least 1.
+- Difficulty: 1.3 below 30, 1.2 below 40, 1.1 below 50, else 1. The save's value 40 fits 1.1.
+- The bonuses multiply. Adding them fits 4/9.
+- In the code, not on a save: government (1.1, 1.2 or 1.4), a factor 1 + a civilization value / 10, two events that double it, one
+  that multiplies it by 0.75, treasury above 20000 (revenue^0.95), more than 15 of a counted item, probably colonies (÷ (count − 15)^0.05).
+- AI civs: no difficulty factor; instead a value of the civilization, plus 20 when it is below 80, to a power of 1 to 1.16, / 100.
+  The saves give 0.68–0.70 on `turn1-tax50.sav`.
 
 ## Net income: confirmed on one turn
 tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
@@ -50,7 +56,7 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 
 | # | Formula | Best lead |
 |---|---|---|
-| 1 | Tax revenue | F: base × √population × (1 + planet economy) × (1 + race economy) × (1 + government) × tax effect. Tax effect: 20% → 22.16%, 40% → 42.7%, 60% → 61.8%, 80% → 80.8%. Base × √population = 45–62 at 8 billion; what sets it is unknown |
+| 1 | Tax revenue of the AI civs | See Tax revenue above: which civilization value the AI factor uses is unknown |
 | 2 | Approval | W (Dread Lords, Dark Avatar): (morale ability + base × improvements + planet bonuses + quality − debt − tax rate^1.02 or more) / 200; base falls from 100 to 10 at 25 billion. F has another version |
 | 3 | Population growth | see below; open: what sets the 3-5% of a small colony |
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
@@ -72,13 +78,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 20 | Diplomatic relations and trade values | none |
 | 21 | Elections | none |
 | 22 | Espionage and destabilization | none |
-
-### Lead 1 on the turn 1 saves
-With the capital's 25% and each race's economy bonus, base × √population is:
-- Terran 63.3–65.4 at 33% tax and 61.2–62.6 at 50%. No single value fits both, so something is missing.
-- AI civs on `turn1-tax50.sav`: 39.3–40.6 fits 5/5.
-- Mars on `mars.sav` (100 million, 33% tax, no capital): 2 bc. The square root of the population with the capital's 25% only on
-  Earth gives 2.77-2.86; with no difference between the planets it would be 3.47-3.58.
 
 ### Colony spending
 Mars on `mars.sav`: 16 = 6 research + 10 maintenance of the Initial Colony; the 6 social points aren't in it, which fits an
@@ -112,5 +111,4 @@ Cost 55, price 442 bc for the Terrans (the player read it in the game): floor(fl
 Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price only; whether progress lowers it isn't checked.
 
 ### Difficulty
-The saves are at Beginner (40), where the AI is Sub-Normal. Lead 9 for this level: the manual gives the AI 50% economy. The
-tax bases above put the AI at 0.60-0.67 of the Terran one, so the 50% doesn't act on tax alone, or something else is missing.
+The saves are at Beginner (40), where the AI is Sub-Normal. Lead 9 for this level: the manual gives the AI 50% economy.

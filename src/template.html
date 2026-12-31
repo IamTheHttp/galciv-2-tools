@@ -79,7 +79,7 @@ body.over #drop { border-color: var(--accent); }
 'use strict';
 const $ = id => document.getElementById(id);
 const billions = millions => (millions / 1000).toFixed(3) + ' B';
-const signed = n => `${n < 0 ? '−' : '+'}${Math.abs(n)}%`;
+const signed = n => `${n < 0 ? '−' : '+'}${+Math.abs(n).toFixed(1)}%`;
 const range = (a, b) => a === b ? `${a}` : `${a}–${b}`;
 const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${b[key]}${b[key + 'Factor'] > 1 ? ` (tile bonus × ${b[key + 'Factor']})` : ''}`).join('\n');
 const COLUMNS = [
@@ -91,7 +91,7 @@ const COLUMNS = [
   { key: 'research', label: 'Research', title: r => list(r, 'research') },
   { key: 'economy', label: 'Economy bonus', text: r => signed(r.economy),
     title: r => [`Civilization: ${signed(r.civEconomy)}`, ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
-      'Added together (assumed). Starbases are not included.'].join('\n') },
+      'Buildings are added, then multiplied by the civilization. Starbases are not included.'].join('\n') },
   { key: 'approval', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
     title: () => 'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2' },
   { key: 'growth', label: 'Growth', text: r => r.population >= r.max ? 'full' : `+${range(r.growth, r.growthFast)} M${r.growth === r.growthFast ? '' : '~'}`,

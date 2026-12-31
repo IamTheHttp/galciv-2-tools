@@ -26,6 +26,15 @@
     return turns;
   }
 
+  // Economic bonus in %: the buildings' sum times the civilization's Economics, which counts as at least 1.
+  const economyBonus = (buildings, civ) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) / 100 - 100;
+
+  // Tax of one of the player's planets, in bc. difficulty: the save's value.
+  function tax(population, taxRate, bonus, difficulty) {
+    const easy = difficulty < 30 ? 1.3 : difficulty < 40 ? 1.2 : difficulty < 50 ? 1.1 : 1;
+    return Math.floor(Math.floor(taxRate ** 0.9) * Math.sqrt(population) / 100 * (1 + bonus / 100) * easy);
+  }
+
   // The tile bonus kinds that multiply each output.
   const TILE_BONUS = { Industry: [3, 8], Research: [1, 6] };
 
@@ -41,7 +50,7 @@
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
       const tried = approval === undefined ? c.approval : Math.max(c.approval, approval);
       return { name: planet.name, population: c.population, max, industry: sum('Industry'), research: sum('Research'),
-        economy: civEconomy + sum('EconomicBonus'), civEconomy,
+        economy: economyBonus(sum('EconomicBonus'), civEconomy), civEconomy,
         approval: c.approval, growth: growth(c.population, tried, bonus, max), growthFast: growth(c.population, tried, bonus, max, FAST),
         turns: turnsToMax(c.population, tried, bonus, max, FAST), turnsSlow: turnsToMax(c.population, tried, bonus, max, SLOW),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
@@ -50,7 +59,7 @@
     });
   }
 
-  const api = { SLOW, FAST, growth, turnsToMax, colonies };
+  const api = { SLOW, FAST, growth, turnsToMax, economyBonus, tax, colonies };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
