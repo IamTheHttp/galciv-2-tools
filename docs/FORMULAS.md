@@ -50,7 +50,7 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 1 | Tax revenue | F: base × √population × (1 + planet economy) × (1 + race economy) × (1 + government) × tax effect. Tax effect: 20% → 22.16%, 40% → 42.7%, 60% → 61.8%, 80% → 80.8%. Base × √population = 45–62 at 8 billion; what sets it is unknown |
 | 2 | Approval | W (Dread Lords, Dark Avatar): (morale ability + base × improvements + planet bonuses + quality − debt − tax rate^1.02 or more) / 200; base falls from 100 to 10 at 25 billion. F has another version |
 | 3 | Population growth | see below; open: the base between 106 and 8000 million |
-| 4 | Population limit | W, S: 1 food feeds 1 billion |
+| 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
 | 5 | Tourism | M: galaxy population × your share of the galaxy's influence |
 | 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
 | 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |

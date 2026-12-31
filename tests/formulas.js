@@ -1,6 +1,7 @@
 // node tests/formulas.js: checks docs/FORMULAS.md against the turn 1 saves in local-data/saves.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { parse } = require('../src/gc2save.js');
+const { growth, colonies } = require('../src/formulas.js');
 const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/saves', n)));
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
@@ -37,10 +38,6 @@ const price = (cost, interest) => Math.floor(Math.floor(cost ** 1.1) * 6 * (100 
 assert.strictEqual(price(network.Cost, s.civs[0].abilities[17]), 442);
 // Growth from mars.sav to turn2.sav, one turn.
 const turn2 = load('turn2.sav');
-const growth = (population, approval, bonus) => {
-  const base = Math.min(75, Math.max(5, population * 0.03));
-  return Math.floor(Math.floor(base * (100 + bonus) / 100) * (approval === 100 ? 2 : approval > 75 ? 1.25 : approval > 40 ? 1 : 0));
-};
 let grown = 0;
 for (const c of mars.colonies) {
   const after = turn2.colonies.find(x => x.planet === c.planet);
@@ -52,4 +49,9 @@ const spent = turn2.colonies.filter(c => c.owner === 0).reduce((a, c) => a + c.s
 assert.strictEqual(turn2.civs[0].treasury - mars.civs[0].treasury, turn2.civs[0].incomeTotal - spent);
 const changed = turn2.civs.flatMap((c, k) => c.abilities.map((v, slot) => [c.shortName, slot, v - mars.civs[k].abilities[slot]])).filter(x => x[2]);
 assert.deepStrictEqual(changed, [['Terran', 27, 1], ['Drengin', 11, 1], ['Altarian', 9, 1]]);
+// The colony list. Maximum populations of 12 B and 8 B are confirmed in the game.
+const pick = r => [r.name, r.population, r.max, r.industry, r.research, r.approval, r.growth];
+assert.deepStrictEqual(colonies(turn2, 0).map(pick), [['Earth', 8075, 12000, 24, 24, 74, 75], ['Mars', 106, 8000, 12, 12, 79, 6]]);
+assert.deepStrictEqual([undefined, 76, 100].map(a => colonies(turn2, 0, a)[0].turns), [53, 43, 27]);
+assert.deepStrictEqual([growth(11990, 80, 0, 12000), growth(12000, 80, 0, 12000), growth(8000, 40, 0, 12000)], [10, 0, 0]);
 console.log('all formula checks pass');

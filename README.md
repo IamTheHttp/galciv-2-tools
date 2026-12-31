@@ -1,6 +1,10 @@
 # GalCiv II Empire Viewer
 
-Reads a Galactic Civilizations II: Twilight of the Arnor save.
+Shows your colonies from a Galactic Civilizations II: Twilight of the Arnor save. Open `index.html` in a browser and drop a
+save on it; nothing is uploaded.
+
+## Develop
+`python3 build.py` builds `index.html` from `src/`. Edit `src/`, then rebuild and commit both.
 
 - `node tests/parse.js [save ...]` prints the civilizations and colonies in a save. Without arguments it reads
   `local-data/saves/turn1.sav` and checks it against values read in the game.

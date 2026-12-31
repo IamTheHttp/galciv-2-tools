@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GalCiv II Empire Viewer</title>
+<style>
+:root {
+  --bg: #eef0f4; --panel: #ffffff; --ink: #171c26; --muted: #566072; --line: #d2d8e2; --stripe: #f5f7fa; --head: #e4e8ef;
+  --red: #b42318; --amber: #945200; --green: #23702a; --accent: #245f9e; --fill: #8fb6de; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151c; --panel: #1a202a; --ink: #e8ecf3; --muted: #9ba7b8; --line: #2d3644; --stripe: #1f2632; --head: #252e3b;
+    --red: #ff7b6e; --amber: #ffb84d; --green: #86d68b; --accent: #78b4ee; --fill: #33618f; color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; }
+h1 { font-size: 19px; margin: 0; }
+main { padding: 14px 16px 30px; max-width: 1200px; }
+.right { margin-left: auto; }
+.muted { color: var(--muted); }
+.file { display: inline-block; background: var(--accent); color: var(--panel); border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+.file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#error { color: var(--red); font-weight: 600; }
+#error:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { background: var(--head); padding: 0; }
+th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; width: 100%; padding: 7px 10px; text-align: inherit; cursor: pointer; }
+tbody tr:nth-child(even) { background: var(--stripe); }
+tfoot td { font-weight: 600; border-top: 2px solid var(--line); }
+td:first-child { font-weight: 600; }
+.pop { min-width: 90px; }
+.track { height: 4px; border-radius: 2px; background: var(--line); margin-top: 3px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--fill); }
+.red { color: var(--red); font-weight: 600; } .green { color: var(--green); font-weight: 600; } .amber { color: var(--amber); font-weight: 600; }
+#drop { border: 2px dashed var(--line); border-radius: 8px; padding: 48px 20px; text-align: center; }
+body.over #drop { border-color: var(--accent); }
+[title] { cursor: help; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>GalCiv II Empire Viewer</h1>
+  <span id="game" class="muted"></span>
+  <label class="file right">Open save<input type="file" id="file" accept=".sav,.SAV"></label>
+</header>
+<main>
+  <p id="error" role="alert"></p>
+  <div id="drop">Drop a Twilight of the Arnor save here.<br><span class="muted">The file stays on your computer.</span></div>
+  <section id="view" hidden>
+    <div class="bar">
+      <label>Growth at <select id="try">
+        <option value="">current approval</option><option value="76">76% approval</option><option value="100">100% approval</option>
+      </select></label>
+      <span class="muted">~ = not confirmed in the game</span>
+    </div>
+    <table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
+  </section>
+</main>
+<script>/*PARSER*/</script>
+<script>/*FORMULAS*/</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const billions = millions => (millions / 1000).toFixed(3) + ' B';
+const SMALL = 2500;
+const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}${b.count > 1 ? ' × ' + b.count : ''}: ${b[key]}`).join('\n');
+const COLUMNS = [
+  { key: 'name', label: 'Colony' },
+  { key: 'population', label: 'Population', text: r => billions(r.population) },
+  { key: 'max', label: 'Max population', text: r => r.max / 1000 + ' B',
+    title: r => '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
+  { key: 'industry', label: 'Industry', title: r => list(r, 'industry') },
+  { key: 'research', label: 'Research', title: r => list(r, 'research') },
+  { key: 'approval', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
+    title: () => 'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2' },
+  { key: 'growth', label: 'Growth', text: r => r.population >= r.max ? 'full' : `+${r.growth} M${r.population < SMALL ? '~' : ''}`,
+    title: r => r.population < SMALL ? 'Below 2.5 B: 3% of the population, at least 5 M (not confirmed)' : '' },
+  { key: 'turns', label: 'Turns to max', text: r => r.turns === Infinity ? 'never' : r.turns ? r.turns + '~' : '–',
+    title: () => 'If approval stays the same. Approval falls when the population grows.' },
+];
+let save = null, sort = { key: 'population', down: true };
+
+function el(tag, text, cls, title) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  if (title) e.title = title;
+  return e;
+}
+function render() {
+  const tried = $('try').value, rows = GC2Formulas.colonies(save, 0, tried ? Number(tried) : undefined);
+  $('try').className = tried ? 'on' : '';
+  const sign = sort.down ? -1 : 1;
+  rows.sort((a, b) => a[sort.key] === b[sort.key] ? 0 : (a[sort.key] < b[sort.key] ? -sign : sign));
+  $('head').replaceChildren(...COLUMNS.map(c => {
+    const th = document.createElement('th'), on = sort.key === c.key, button = el('button', c.label + (on ? (sort.down ? ' ▾' : ' ▴') : ''));
+    th.setAttribute('aria-sort', on ? (sort.down ? 'descending' : 'ascending') : 'none');
+    button.onclick = () => { sort = { key: c.key, down: on ? !sort.down : c.key !== 'name' }; render(); };
+    th.append(button);
+    return th;
+  }));
+  $('rows').replaceChildren(...rows.map(r => {
+    const tr = document.createElement('tr');
+    for (const c of COLUMNS) {
+      const what = tried && r.approval < Number(tried) && (c.key === 'growth' || c.key === 'turns');
+      const td = el('td', c.text ? c.text(r) : r[c.key], what ? 'amber' : c.tone ? c.tone(r) : '', c.title && c.title(r));
+      if (c.key === 'population') {
+        const track = el('div', '', 'track'), fill = document.createElement('i');
+        fill.style.width = Math.min(100, 100 * r.population / r.max) + '%';
+        track.append(fill);
+        td.classList.add('pop');
+        td.append(track);
+      }
+      tr.append(td);
+    }
+    return tr;
+  }));
+  const sum = key => rows.reduce((a, r) => a + r[key], 0);
+  const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: billions(sum('population')), max: sum('max') / 1000 + ' B',
+    industry: sum('industry'), research: sum('research'), growth: `+${sum('growth')} M${rows.some(r => r.population < SMALL) ? '~' : ''}` };
+  $('total').replaceChildren(...COLUMNS.map(c => el('td', totals[c.key] ?? '')));
+}
+function load(buffer) {
+  $('error').textContent = '';
+  try {
+    save = GC2Save.parse(buffer);
+    $('game').textContent = `${save.civs[0].name} · ${save.year} · ${save.difficulty.level}`;
+    render();
+    $('drop').hidden = true;
+    $('view').hidden = false;
+  } catch (e) {
+    $('error').textContent = 'This save can\'t be read: ' + e.message;
+  }
+}
+const open = async file => { if (file) load(await file.arrayBuffer()); };
+$('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+$('try').onchange = render;
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>

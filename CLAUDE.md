@@ -14,7 +14,9 @@ read `../civ3-web-assist/docs/learnings/player-preferences.md`). Save layout: `d
   the player "I don't know". Reading bytes by hand is only for finding a new field; add the field to the parser, with a
   check, before reporting it.
 - The parser throws on anything it doesn't expect. Don't loosen a check to make a save load: find out what the value is.
+- `index.html` is the output of `build.py`. Formulas live in `src/formulas.js`, for the page and the tests.
+- The page shows only the player's own colonies, and marks a value that isn't confirmed with `~`.
 
 ## Open items
-- The formulas marked open in `docs/FORMULAS.md`. The player wants them understood before a page is built.
+- The formulas marked open in `docs/FORMULAS.md`.
 - The items marked unknown in `docs/SAVE_FORMAT.md`.
