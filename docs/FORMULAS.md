@@ -15,7 +15,11 @@ sqrt(population) × tax rate × (1 + Economics %) × f, floored.
   approval or on the tax rate is open.
 - AI civs: f = 0.6 fits 5/5 on `turn1-tax50.sav`, 2/5 on `turn1.sav`. The 0.6 is a fitted value.
 
-## Net income: open
-At 50% tax the game shows a net income of 112 bc. The save has 44 bc of tax revenue on Earth, 5 bc of spending, and 102 at
-the party name + 0xBBCA (31 on `turn1.sav`, equal to Earth's revenue there). The other income sources are unknown.
-Income beyond tax by that field on `turn1-tax50.sav`: Terran 58, Drengin 71, Altarian 67, Arcean 35, Torian 26, Yor 35.
+## Net income: confirmed on one turn
+tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
+
+## Tourism: open
+- The game shows 73 for the Terrans on `turn1-tax50.sav`. The save doesn't hold 73 as an income field.
+- The int at the party name + 0xBBCA is 102 there. Less the 44 tax it leaves 58; 58.4..59.2 × 1.25 would give 73 (a guess).
+- The same field less tax for the AI civs: Drengin 71, Altarian 67, Arcean 35, Torian 26, Yor 35.
+- A community guide says that all populations feed a galactic tourism pool, shared by influence. Not checked.
