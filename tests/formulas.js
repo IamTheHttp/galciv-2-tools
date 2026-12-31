@@ -85,6 +85,8 @@ for (const r of colonies(quick, 0)) for (const [wanted, rate] of [[76, r.taxFor7
   const at = t => colonies(quick, 0, 0, t).find(x => x.name === r.name).approval;
   assert(at(rate) >= wanted && at(rate + 1) < wanted, `${r.name} tax for ${wanted}%`);
 }
+for (const r of colonies(quick, 0)) assert(Math.abs(r.baseMorale + r.addedMorale - r.taxPenalty - r.exactApproval) < 1e-9);
+assert.deepStrictEqual(colonies(quick, 0).map(r => r.addedMorale.toFixed(1)), ['28.2', '15.0']);
 const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);
