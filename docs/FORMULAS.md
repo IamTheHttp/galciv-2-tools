@@ -76,5 +76,5 @@ Values the player read in the game, both as the lead predicts:
 Not checked: the 3% part (it applies below 2500 million), the growth bonuses, and approval of 0-40% and 76-99%.
 
 ### Difficulty
-Not read by the parser. Unidentified candidates: Game section +0x74 = 40, and party name +0xBC60 = 0 for the player and 10 for
-the five AI races. The wiki's slider values are 40 for Beginner, 50 for Normal and 80 for Tough.
+The saves are at Beginner (40), where the AI is Sub-Normal. Lead 9 for this level: the manual gives the AI 50% economy. The
+tax bases above put the AI at 0.60-0.67 of the Terran one, so the 50% doesn't act on tax alone, or something else is missing.

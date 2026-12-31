@@ -14,6 +14,7 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | Offset | Field | Status |
 |---|---|---|
 | section + 0x6C | year | confirmed (2227) |
+| section + 0x74 | difficulty: 40 = Beginner, AI intelligence Sub-Normal | inferred: matches one game; the other levels are the wiki's values |
 
 ## Planets (offsets after the name string at record + 4)
 | Offset | Field | Status |

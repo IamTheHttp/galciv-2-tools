@@ -4,6 +4,11 @@
 
   const VERSION = 'v2.21 Twilight of the Arnor';
   const PARTIES = ['Industrialist', 'Universalists', 'Federalists', 'Populists', 'WarParty', 'Pacifists', 'Technologists', 'Mercantile'];
+  // Difficulty value -> level, from galciv.fandom.com/wiki/Difficulty_level. Only 40 is matched with a game.
+  const DIFFICULTIES = {
+    15: 'Cakewalk', 20: 'Easy', 30: 'Simple', 40: 'Beginner', 50: 'Normal', 65: 'Challenging', 80: 'Tough',
+    85: 'Painful', 95: 'Crippling', 100: 'Masochistic', 120: 'Obscene', 150: 'Suicidal',
+  };
   const ABILITY_COUNT = 38;
   // Slot -> name, only for the slots matched in docs/SAVE_FORMAT.md.
   const ABILITY_NAMES = {
@@ -165,7 +170,10 @@
 
     const raw = { bytes, seen, sections: { Planets: planetSection.list, Stars: starSection.list, Civs: civSection.list,
       Colonies: colonySection.list, Ships: shipSection.list } };
-    return { version, year: i32(game + 0x5C + 16), influenceMap, planets, stars, civs, colonies, ships, improvements, raw };
+    const difficultyValue = i32(game + 0x74);
+    check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
+    const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
+    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements, raw };
   }
 
   const api = { parse, ABILITY_NAMES };
