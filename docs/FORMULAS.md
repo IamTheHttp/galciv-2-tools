@@ -50,15 +50,13 @@ Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35,
 The 25% economy bonus may be the 1.25 in the tourism guess above.
 
 ## Open formulas
-22 are open: 17 with a community or manual lead, 5 without one. Leads are for the version named, or unknown; none is
+20 are open: 15 with a community or manual lead, 5 without one. Leads are for the version named, or unknown; none is
 confirmed on v2.21. Sources: M = the 2006 manual (archive.stardock.com/files/galciv2manual.pdf), read in full text. F = forum
 thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 822737617: read only as search summaries.
 
 | # | Formula | Best lead |
 |---|---|---|
 | 1 | Tax revenue of the AI civs | See Tax revenue above: which civilization value the AI factor uses is unknown |
-| 2 | Approval | W (Dread Lords, Dark Avatar): (morale ability + base × improvements + planet bonuses + quality − debt − tax rate^1.02 or more) / 200; base falls from 100 to 10 at 25 billion. F has another version |
-| 3 | Population growth | see below; open: what sets the 3-5% of a small colony |
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
 | 5 | Tourism | M: galaxy population × your share of the galaxy's influence |
 | 6 | Trade route income | M: grows with distance and both populations. The numbers found are from GalCiv III |
@@ -83,24 +81,23 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 Mars on `mars.sav`: 16 = 6 research + 10 maintenance of the Initial Colony; the 6 social points aren't in it, which fits an
 empty queue. Earth: 24 = 12 research + 12 social.
 
-### Population growth: exact at 8000 million, a range for small colonies
-Per turn, in millions: floor(floor(base × (1 + growth bonus)) × approval effect).
-- base = 3-5% of the population, at most 75. The rate changes from turn to turn; what sets it isn't known. A large planet is
-  always at 75. Mars at 79% approval, read in the game: 100, 106, 112, 117, 120, so the rates are 5.0-5.9%, 4.8-5.6%,
-  3.6-4.4% and 2.6-3.4%. A minimum of 5 and a fixed 5% both fail at 117 (+3).
-- AI colonies on their first turn, if they start at 100: Wisp +3, Kona +5, XTR-17 +6. So the rate doesn't simply fall with
-  the colony's age.
-- approval effect: 41-75% → × 1, 76-99% → × 1.25, 100% → × 2.
+### Population growth: from the exe, fits 11/11
+Function 0x479B30, per turn in millions, for approval of 41% or more:
+- rate % = (√(quality + 1) × (approval − 29) × (government + 1))^¼ × (1 + growth bonus). The government value is taken as 0.
+- gain = floor(population × rate %) + a random 0, 1 or 2 (`rand() % 3`), at most 75; then × (1 + growth bonus) and × 1 for
+  41-75% approval, × 1.25 for 76-99%, × 2 for 100%, floored each time.
+- Growth bonus: the civilization's ability + the buildings' `PopulationGrowthBonus`. A planet value (planet + 1924) and a value of
+  starbases (0x478B60) also count; their place in the save is unknown.
+- No growth above 20 × (quality + 1)³ million (quality 4: 2.5 billion; 6: 6.9; 10: 26.6), not seen on a save yet, or at 20-40% approval. Below 20% the planet loses 10%.
+- The 11: seven colonies from `mars.sav` to `turn2.sav`, and Mars 100, 106, 112, 117, 120 read in the game.
 
-| Planet | Population | Approval | Growth bonus | Growth |
-|---|---|---|---|---|
-| Earth | 8000 | 74 | 0 | 75 |
-| Earth | 8075 | 100 | 0 | 150 (read in the game) |
-| Altaria, Arcea, Iconia | 8000 | 92, 91, 80 | 0 | 93 |
-| Drengi | 8000 | 80 | 5 | 97 |
-| Toria | 8000 | 95 | 20 | 112 |
-
-Not checked: approval of 0-40%, and growth at the population limit.
+### Approval: from the exe, fits the player's 9/9
+Function 0x479600: base × (1 + buildings) + base × planet value + base × morale ability + 10 if the quality is above 10 − tax
+penalty, without decimals, 1 to 100.
+- base = 100 − (population in billions)^1.4, the penalty at most 90.
+- tax penalty = tax rate^x: x is 1.02 below 40%, 1.04 below 50%, 1.07 below 60%, 1.08 below 70%, 1.1 below 81%, else 1.15.
+- Also in the code, not on a save: − 1.5 × (a civilization value)^0.6, money spent on morale, events.
+- AI civs: 26/39 without the quality rule; the rest are Altaria, whose quality of 12 gives the 10, and differences of 1 to 3.
 
 ### Net income: fits the Terrans
 Treasury change = income total − the spending of all colonies: 109 − (24 + 22) = 63 on `turn2.sav`. Mars spends 22 = 6 research

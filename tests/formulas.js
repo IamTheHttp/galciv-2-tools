@@ -1,7 +1,7 @@
 // node tests/formulas.js: checks docs/FORMULAS.md against the turn 1 saves in local-data/saves.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { parse } = require('../src/gc2save.js');
-const { growth, colonies, tax, economyBonus, SLOW, FAST } = require('../src/formulas.js');
+const { growth, colonies, tax, economyBonus, approvalOf, whole } = require('../src/formulas.js');
 const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/saves', n)));
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
@@ -41,9 +41,9 @@ const turn2 = load('turn2.sav');
 let grown = 0;
 for (const c of mars.colonies) {
   const after = turn2.colonies.find(x => x.planet === c.planet);
-  const gain = after.population - c.population, at = rate => growth(c.population, c.approval, mars.civs[c.owner].abilities[5], undefined, rate);
-  assert(gain >= at(SLOW) && gain <= at(FAST), name(c) + ' growth');
-  if (c.population >= 2500) assert.strictEqual(at(SLOW), at(FAST));
+  const gain = after.population - c.population, home = mars.planets.find(p => p.id === c.planet);
+  const luck = [0, 1, 2].map(k => growth(c.population, c.approval, { quality: home.quality, bonus: mars.civs[c.owner].abilities[5], max: 1e6 }, k));
+  assert(luck.includes(gain), `${name(c)} growth ${gain}, not ${luck}`);
   grown++;
 }
 assert.strictEqual(grown, 7);
@@ -52,7 +52,7 @@ assert.strictEqual(turn2.civs[0].treasury - mars.civs[0].treasury, turn2.civs[0]
 const changed = turn2.civs.flatMap((c, k) => c.abilities.map((v, slot) => [c.shortName, slot, v - mars.civs[k].abilities[slot]])).filter(x => x[2]);
 assert.deepStrictEqual(changed, [['Terran', 27, 1], ['Drengin', 11, 1], ['Altarian', 9, 1]]);
 // Mars at 79% approval, read in the game.
-[[100, 106], [106, 112], [112, 117], [117, 120]].forEach(([a, b]) => assert(b - a >= growth(a, 79, 0) && b - a <= growth(a, 79, 0, undefined, FAST)));
+[[100, 106], [106, 112], [112, 117], [117, 120]].forEach(([a, b]) => assert([0, 1, 2].some(k => growth(a, 79, { quality: 4, bonus: 0, max: 8000 }, k) === b - a)));
 // The colony list. Maximum populations of 12 B and 8 B are confirmed in the game.
 const pick = r => [r.name, r.population, r.max, r.industry, r.research, r.approval, r.growth, r.growthFast];
 assert.deepStrictEqual(colonies(turn2, 0).map(pick), [['Earth', 8075, 12000, 24, 24, 74, 75, 75], ['Mars', 106, 8000, 12, 12, 79, 3, 6]]);
@@ -65,16 +65,19 @@ let taxed = 0, added = 0;
 for (const f of ['turn1', 'turn1-tax50', 'turn1-sliders', 'mars', 'turn2', 'quick']) {
   const x = load(f + '.sav');
   for (const r of colonies(x, 0)) {
-    const c = x.colonies.find(k => x.planets.find(p => p.id === k.planet).name === r.name), of = bonus => tax(r.population, x.civs[0].taxRate, bonus, x.difficulty.value);
+    const c = x.colonies.find(k => x.planets.find(p => p.id === k.planet).name === r.name), of = bonus => Math.floor(tax(r.population, x.civs[0].taxRate, bonus, x.difficulty.value));
     const buildings = r.built.reduce((a, b) => a + b.economy, 0);
     assert.strictEqual(of(economyBonus(buildings, r.civEconomy)), c.taxRevenue, `${f} ${r.name} tax`);
     added += of(buildings + r.civEconomy) === c.taxRevenue;
+    assert.strictEqual(whole(r.exactApproval), c.approval, `${f} ${r.name} approval`);
     taxed++;
   }
 }
 assert.deepStrictEqual([taxed, added], [9, 4]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
-assert.deepStrictEqual([undefined, 76, 100].map(a => colonies(turn2, 0, a)[0].turns), [53, 43, 27]);
-assert.deepStrictEqual([growth(11990, 80, 0, 12000), growth(12000, 80, 0, 12000), growth(8000, 40, 0, 12000)], [10, 0, 0]);
+assert.deepStrictEqual(colonies(quick, 0).map(r => [r.stop, r.turns < 100]), [[26620, true], [2500, true]]);
+const flat = { quality: 10, bonus: 0, max: 12000 };
+assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
+assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);
 console.log('all formula checks pass');

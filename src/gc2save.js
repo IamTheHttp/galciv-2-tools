@@ -218,8 +218,10 @@
 
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
+      const copy = str(str(e + 236).end), quality = i32(copy.end + 12);
+      check(quality >= 0 && quality <= 100, `${name.value}: the planet quality is out of range`);
       const owned = i32(e + 4) >= 0, special = owned ? built(r, name.value) : {};
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), improvements: special,
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality, improvements: special,
         tiles: owned ? tiles(r, name.value, special) : [] };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));
