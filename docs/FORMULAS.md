@@ -23,3 +23,10 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 - The int at the party name + 0xBBCA is 102 there. Less the 44 tax it leaves 58; 58.4..59.2 × 1.25 would give 73 (a guess).
 - The same field less tax for the AI civs: Drengin 71, Altarian 67, Arcean 35, Torian 26, Yor 35.
 - A community guide says that all populations feed a galactic tourism pool, shared by influence. Not checked.
+
+## Planet influence: open
+Earth's tooltip on turn 1, as reported: 53.25 from the planet, 4 from population, 16 from improvements and misc., 2 from the
+influence ability, 6 from the civ's influence. The planet screen shows 53.
+- Whether 53.25 is the planet's part (sum 81.25) or the total (planet part 25.25) is open.
+- Influence ability: 10% × (population 4 + improvements 16) = 2 fits.
+- Population: 8 billion / 2 = 4 fits.
