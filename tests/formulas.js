@@ -77,6 +77,10 @@ assert.deepStrictEqual([taxed, added], [9, 4]);
 assert.deepStrictEqual(quick.planets.find(p => p.name === 'Mars').tiles.map(t => [t.name, t.done, t.cost, t.finished]),
   [['EntertainmentNetwork', 18, 55, false], ['InitialColony', 0, 0, true]]);
 assert.deepStrictEqual(colonies(quick, 0).map(r => [r.stop, r.turns < 100]), [[26620, true], [2500, true]]);
+// Earth at 39% tax: 8300 million people, the capital's 35% morale.
+const tryRate = colonies(quick, 0, undefined, 39);
+assert.deepStrictEqual(tryRate.map(r => [r.approval, r.income]), [[66, 37], [72, 3]]);
+assert.deepStrictEqual(colonies(quick, 0, undefined, 33), colonies(quick, 0));
 const flat = { quality: 10, bonus: 0, max: 12000 };
 assert.deepStrictEqual([growth(11990, 80, flat, 0), growth(12000, 80, flat, 0), growth(8000, 40, flat, 2), growth(8000, 19, flat, 0), growth(8075, 100, flat, 0)], [10, 0, 0, -800, 150]);
 assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].includes(p.name)).map(p => p.quality).sort((a, b) => a - b), [4, 10, 12]);

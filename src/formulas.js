@@ -54,8 +54,8 @@
   // The tile bonus kinds that multiply each output.
   const TILE_BONUS = { Industry: [3, 8], Research: [1, 6] };
 
-  // One row per colony of a civilization. approval: a lower limit to try instead of the save's.
-  function colonies(save, owner, approval = 0) {
+  // One row per colony of a civilization. approval: a lower limit to try; taxRate: a rate to try.
+  function colonies(save, owner, approval = 0, taxRate = save.civs[owner].taxRate) {
     const civ = save.civs[owner], civEconomy = civ.abilities[0], civMorale = Math.max(0, civ.abilities[4]);
     return save.colonies.filter(c => c.owner === owner).map(c => {
       const planet = save.planets.find(p => p.id === c.planet);
@@ -68,13 +68,13 @@
       const economy = economyBonus(sum('EconomicBonus'), civEconomy), morale = civMorale + sum('MoraleBonus');
       const approvalNow = approvalOf(c.population, morale, civ.taxRate, planet.quality);
       // What the save counts and the formula doesn't stays the same while the population grows.
-      const other = c.approval - whole(approvalNow);
-      const approvalAt = p => Math.max(approval, whole(approvalOf(p, morale, civ.taxRate, planet.quality) + other));
-      const now = Math.max(approval, c.approval), gain = luck => growth(c.population, now, place, luck);
+      const other = c.approval - whole(approvalNow), extra = c.taxRevenue - Math.floor(tax(c.population, civ.taxRate, economy, save.difficulty.value));
+      const exactApproval = approvalOf(c.population, morale, taxRate, planet.quality), exactIncome = tax(c.population, taxRate, economy, save.difficulty.value);
+      const approvalAt = p => Math.max(approval, whole(approvalOf(p, morale, taxRate, planet.quality) + other));
+      const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
       return { name: planet.name, quality: planet.quality, population: c.population, max, stop: growthStop(planet.quality), industry: sum('Industry'), research: sum('Research'),
-        baseIncome: tax(c.population, civ.taxRate, 0, save.difficulty.value), economy, civEconomy, income: c.taxRevenue,
-        exactIncome: tax(c.population, civ.taxRate, economy, save.difficulty.value),
-        baseMorale: baseMorale(c.population), civMorale, taxRate: civ.taxRate, taxPenalty: taxPenalty(civ.taxRate), approval: c.approval, exactApproval: approvalNow,
+        baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, income: Math.floor(exactIncome) + extra, exactIncome,
+        baseMorale: baseMorale(c.population), civMorale, taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval,
         growth: gain(0), growthFast: gain(2), turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), economy: b.rule.EconomicBonus || 0,
