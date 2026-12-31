@@ -39,10 +39,12 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 | +0xBCE8 | 38 ability bonuses | see below |
 
 ### Ability slots
-Names come from the element order in `RaceConfig.xml` (github.com/StarControlGalCiv/GalCiv2StarControl) and are inferred.
-Support: signs match the trait texts for slot 11 Diplomacy (Terran +, Drengin −, Yor −) and slot 3 Speed (Arcean −);
-Terran values 0 Economics 10, 3 Speed 10, 9 Influence 10, 11 Diplomacy 30 and 19 Trade routes 1 match community guides.
-Slots 5, 6 and 7 are morale and the production bonuses in an unknown order. Terran 10 Trade is 75; a guide says 25.
+The slot number is the `AbilityType` of the improvements in the save's rules, whose descriptions name it: 2 ship defense,
+3 speed, 4 happiness, 5 population growth, 6 social production, 8 research, 9 influence, 11 diplomacy, 12 hit points,
+13 repair, 14 sensors, 16 soldiering, 18 planet quality, 22 range, 25 creativity, 27 loyalty, 28 logistics,
+29 miniaturization. The other names (0 economics, 1 weapons, 7 military production, 10 trade, 15 espionage,
+17 interest rates, 19 trade routes, 23 luck, 24 courage) come from the element order in `RaceConfig.xml`
+(github.com/StarControlGalCiv/GalCiv2StarControl): inferred.
 
 ## Colonies
 | Offset | Field | Status |
@@ -61,3 +63,8 @@ Slots 5, 6 and 7 are morale and the production bonuses in an unknown order. Terr
 From section + 0x20, 16 bytes per entry: int 1, two shorts (sector x, y), two floats. There is one entry per home planet
 (sector = planet position / 100, 6/6). The first float, a, is probably influence: a / 1.18625 is a whole number, 6/6 (Earth 160).
 Its relation to the influence on the planet screen is open (Earth: see `FORMULAS.md`). The second float is (a / 4)^0.75, 6/6, probably a radius.
+
+## ImprovementDB (rules)
+After the 16-byte name: int 0, table size, id, record count, count, then the records: u32 size, u32 index, u32 field count
+and the fields. Field: name (string), u32 length, u32 type, data. Type 8 = int, 11 = float, 15 = text of that length.
+All 185 records end exactly at their size.

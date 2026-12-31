@@ -5,7 +5,8 @@
   const ABILITY_COUNT = 38;
   // Slot -> name, only for the slots matched in docs/SAVE_FORMAT.md.
   const ABILITY_NAMES = {
-    0: 'Economics', 1: 'Weapons', 2: 'Defense', 3: 'Speed', 4: 'Population growth', 8: 'Research',
+    0: 'Economics', 1: 'Weapons', 2: 'Defense', 3: 'Speed', 4: 'Morale',
+    5: 'Population growth', 6: 'Social production', 7: 'Military production', 8: 'Research',
     9: 'Influence', 10: 'Trade', 11: 'Diplomacy', 12: 'Hit points', 13: 'Repair', 14: 'Sensors',
     15: 'Espionage', 16: 'Soldiering', 17: 'Interest rates', 18: 'Planet quality', 19: 'Trade routes',
     22: 'Range', 23: 'Luck', 24: 'Courage', 25: 'Creativity', 27: 'Loyalty', 28: 'Logistics',
@@ -49,6 +50,26 @@
       return { list, end: p };
     }
 
+    // Rules table: records of named fields, type 8 = int, 11 = float, 15 = text.
+    function rules(name) {
+      const start = find(name, 0), count = u32(start + 28), table = [];
+      let p = start + 36;
+      for (let k = 0; k < count; k++) {
+        const end = p + 4 + u32(p), fields = u32(p + 8), row = {};
+        p += 12;
+        for (let n = 0; n < fields; n++) {
+          const key = str(p), length = u32(key.end), type = u32(key.end + 4), at = key.end + 8;
+          if (type === 15) { row[key.value] = latin1.decode(bytes.subarray(at, at + length)); p = at + length; }
+          else if (type === 8 || type === 11) { row[key.value] = type === 8 ? i32(at) : f32(at); p = at + 4; }
+          else throw new Error(`${name} record ${k}: field ${key.value} has unknown type ${type}`);
+        }
+        if (p !== end) throw new Error(`${name} record ${k} ends at 0x${p.toString(16)}, not 0x${end.toString(16)}`);
+        table.push(row);
+      }
+      return table;
+    }
+
+    const improvements = rules('ImprovementDB');
     const game = find('Game', 0);
     const planetSection = records('Planets', game, 'Stars');
     const starSection = records('Stars', planetSection.end, 'Anomalies');
@@ -89,7 +110,7 @@
     }));
     const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
 
-    return { year: i32(game + 0x5C + 16), planets, stars, civs, colonies, ships };
+    return { year: i32(game + 0x5C + 16), planets, stars, civs, colonies, ships, improvements };
   }
 
   const api = { parse, ABILITY_NAMES };

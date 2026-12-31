@@ -3,7 +3,7 @@
 Checked by `node tests/formulas.js` on the turn 1 saves. "Fits" = reproduces the save; it is not read from the exe.
 
 ## Production (Earth): fits 3/3
-production in use = floor(24 × capacity %). 67% → 16, 80% → 19. What makes up the 24 is open.
+production in use = floor(24 × capacity %). 67% → 16, 80% → 19. The 24 is the capital's `Industry`.
 
 ## Research spending (Earth): fits 3/3
 floor(production in use × research %). 34% → 5, 20% → 3. The other civs don't fit.
@@ -25,8 +25,10 @@ tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
 - A community guide says that all populations feed a galactic tourism pool, shared by influence. Not checked.
 
 ## Planet influence: open
-Earth's tooltip on turn 1, as reported: 53.25 from the planet, 4 from population, 16 from improvements and misc., 2 from the
-influence ability, 6 from the civ's influence. The planet screen shows 53.
-- Whether 53.25 is the planet's part (sum 81.25) or the total (planet part 25.25) is open.
-- Influence ability: 10% × (population 4 + improvements 16) = 2 fits.
-- Population: 8 billion / 2 = 4 fits.
+Earth's tooltip on turn 1, as reported: total 53 (0.05); parts 53.25 (25.25 if 53.25 is the total) from the planet, 4 from
+population, 16 from improvements and misc., 2 from the influence ability, 6 from the civ's influence.
+`PrestigeBonus` is the influence bonus: capital 50, Innovation Complex 25, both on Earth. No tested sum gives 53.
+
+## Capital (`CapitalCity`)
+Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
+The 25% economy bonus may be the 1.25 in the tourism guess above.

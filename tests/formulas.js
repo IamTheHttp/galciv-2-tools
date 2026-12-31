@@ -5,7 +5,7 @@ const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/save
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
   const s = load(name), you = s.civs[0], earth = s.colonies[0];
-  assert.strictEqual(Math.floor(24 * you.capacity / 100), earth.production, name + ' production');
+  assert.strictEqual(Math.floor(s.improvements.find(r => r.S_InternalName === 'CapitalCity').Industry * you.capacity / 100), earth.production, name + ' production');
   assert.strictEqual(Math.floor(earth.production * you.research / 100), earth.researchSpending, name + ' research');
   assert.strictEqual(earth.spending, earth.researchSpending, name + ' spending');
 }
@@ -17,4 +17,6 @@ for (const c of s.colonies.slice(1)) {
 }
 const sliders = load('turn1-sliders.sav').civs[0];
 assert.deepStrictEqual([sliders.social, sliders.military, sliders.research, sliders.capacity, sliders.taxRate], [30, 50, 20, 80, 50]);
+const capital = s.improvements.find(r => r.S_InternalName === 'CapitalCity');
+assert.deepStrictEqual([s.improvements.length, capital.Industry, capital.PrestigeBonus], [185, 24, 50]);
 console.log('all formula checks pass');
