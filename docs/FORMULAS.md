@@ -57,6 +57,25 @@ Income per turn, with S = the map's width in sectors of 15 tiles (4 on these sav
 - Number of routes: 1 + the trade routes ability, at most 12 (United Planets votes can change the 1 and set a lower limit).
 - One race bonus (type 6) adds 8 more per year; which race has it isn't known.
 
+## Government (exe 0x47A720, 0x470370, 0x6D6640, 0x6D6750, 0x6D68C0, 0x5DF54F): not checked in the game
+Civilization + 69364: 0 Imperial, 1 Republic, 2 Democracy, 3 Federation.
+
+| | Tax revenue | Population growth rate |
+|---|---|---|
+| Imperial | x 1 | x 1 |
+| Republic | x 1.1 | x 1.19 |
+| Democracy | x 1.2 | x 1.32 |
+| Federation | x 1.4 | x 1.41 |
+
+- Growth is the (government + 1)^1/4 of the growth formula. Tourism has no government factor.
+- From Imperial, the change needs no vote. From any other government it needs a senate vote. Imperial declares war without a vote.
+- Elections: the first on the turn after the change from Imperial, then every 25 turns. None under Imperial.
+- Seats: A = approval of all planets, weighted by population. Your party gets A - (0 to 19) when A is above 30. The rival party gets
+  0 to 99 - A when A is 30 or more. The other parties share the rest at random. The party with the most seats wins.
+- You win: your party's bonuses. You lose: your party's penalties instead. If the rival party wins, its penalties are added too.
+- Vote for a government: your seats x 91-100%, the rival's x 0-9%, the others' x (E - 10 + 0-19)%, E = 0 to 10 x (new government + 1) - 1.
+  It passes at 50 with your party in control, above 50 without.
+
 ## Tax revenue (player's planets): from the exe, fits 20/20
 `GC2TwilightOfTheArnor.exe` v2.21, function 0x47A720:
 
