@@ -37,8 +37,9 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 | −76 | tax rate % | confirmed (33, 50) |
 | −72 | production capacity % | confirmed (67, 80) |
 | +0xBBCA | income total: tax of all colonies + other income (tourism) | treasury 3000 to 3063 on `turn2.sav` = 109 − 46 colony spending |
-| +0xBC42 | text: empty on turn 1, then a month (`Jan`) | inferred |
-| end of that text + 0xA2 | 38 ability bonuses | see below |
+| +0xBC1E | text: empty or the name of a technology; its meaning is unknown | 4 AI civs on `quick.sav` |
+| end of that text + 0x20 | text: empty on turn 1, then a month (`Jan`) | inferred |
+| end of the month + 0xA2 | 38 ability bonuses | see below |
 
 ### Ability slots
 The slot number is the `AbilityType` of the improvements in the save's rules, whose descriptions name it: 2 ship defense,

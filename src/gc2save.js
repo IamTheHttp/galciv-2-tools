@@ -111,7 +111,7 @@
     const techTrees = chain(treeStart + 24, u32(treeStart + 20), 'TechTrees').list.map(r => {
       const label = str(r.start), tree = chain(label.end + 8, u32(label.end + 4), label.value);
       check(tree.end === r.start + r.size, label.value + ' does not end at its size');
-      return { label: label.value, techs: tree.list.map(t => str(t.start).value) };
+      return { label: label.value, techs: tree.list.map(t => str(t.start).value), names: tree.list.map(t => texts(t.start, 2).list[1]) };
     });
 
     const typeStart = find('ResourceTypes', 0);
@@ -209,7 +209,9 @@
       const race = str(p + 4), traits = str(race.end + 8), advantage = str(traits.end + 56);
       const money = advantage.end, party = money + 0x4F2C;
       const abilities = [];
-      const month = str(party + 0xBC42);
+      const news = str(party + 0xBC1E);
+      check(!news.value || techTrees[id].names.includes(news.value), `${text[0]}: "${news.value}" is not a technology`);
+      const month = str(news.end + 0x20);
       check(month.value.length <= 10, `${text[0]}: unexpected text before the abilities`);
       for (let k = 0; k < ABILITY_COUNT; k++) abilities.push(i32(month.end + 0xA2 + 4 * k));
       check(abilities.every(v => Math.abs(v) <= 1000), `${text[0]}: an ability value is out of range`);
