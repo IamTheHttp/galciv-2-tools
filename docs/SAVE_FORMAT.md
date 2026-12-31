@@ -48,7 +48,7 @@ Slots 5, 6 and 7 are morale and the production bonuses in an unknown order. Terr
 | Offset | Field | Status |
 |---|---|---|
 | +0 | population, millions | confirmed (8000 = 8.0 billion) |
-| +4 | approval % | inferred: 74 at 33% tax, 44 at 50% |
+| +4 | approval % | confirmed (44 at 50% tax) |
 | +12 | tax revenue, bc | value confirmed (31) |
 | +16 | allocated spending, bc | value confirmed (5) |
 | +24 | owner civ | inferred, 6/6 |
