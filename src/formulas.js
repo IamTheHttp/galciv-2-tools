@@ -153,7 +153,7 @@
   // Modules a civilization can add (exe 0x69C780): the starbase's type or type 6 (any but a Terror Star), a known technology,
   // the module it needs, and not there yet. The repair kit is left out: the game offers it only for a damaged starbase.
   // add: in building order, one Constructor each. next: the technology is still missing.
-  const STARBASE_TYPES = ['military', 'economy', 'influence', 'mining', 'Terror Star'];
+  const STARBASE_TYPES = ['military', 'economy', 'influence', 'mining', 'Terror Star', 'Ascension'];
   function moduleChoices(save, owner, type, installed) {
     const known = new Set(save.civs[owner].known), tree = new Set(save.techTrees[owner].techs), have = new Set(installed), add = [], next = [];
     const fits = save.starbaseModules.filter(m => (m.type === type || (m.type === 6 && type !== 4)) && m.kind !== 'RepairSB' && !have.has(m.number));

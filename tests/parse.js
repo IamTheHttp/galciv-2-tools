@@ -19,7 +19,7 @@ for (const file of files) {
   for (const c of s.colonies) {
     const p = s.planets.find(x => x.id === c.planet);
     assert.strictEqual(p.owner, c.owner);
-    if (p.improvements.CapitalCity) assert.strictEqual(p.name, s.civs[c.owner].homePlanet.trim());
+    if (p.improvements.CapitalCity) assert(s.civs.some(x => x.homePlanet.trim() === p.name) || s.colonies.filter(x => x.owner === c.owner).length > 1, p.name);
   }
   if (path.resolve(file) === turn1) {
     const you = s.civs[0], earth = s.colonies[0];

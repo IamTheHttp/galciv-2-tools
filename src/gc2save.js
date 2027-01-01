@@ -356,7 +356,7 @@
       check(lists.length === 1, `${name.value} has ${lists.length} lists of modules`);
       const o = lists[0], counts = starbaseModules.map((m, k) => i32(o + 8 + 4 * k));
       const base = { name: name.value, owner: i32(e + 4), type: i32(o + 8 + 4 * n), modules: counts.flatMap((c, k) => c ? [k] : []) };
-      check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 4 && civs[base.owner], `${name.value} is out of range`);
+      check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 5 && civs[base.owner], `${name.value} is out of range`);
       ships[number].starbase = true;
       return [base];
     });

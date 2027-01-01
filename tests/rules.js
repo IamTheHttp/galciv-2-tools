@@ -33,3 +33,13 @@ for (const c of war.civs.slice(0, 6)) {
   });
 }
 console.log('enemy ships match');
+
+// republic.sav has Ascension starbases, and the exact points of the influence modules: the sum of their values x (1 + influence ability %).
+const late = load('republic.sav');
+assert(late.starbases.filter(b => b.type === 5).every(b => b.name.startsWith('Ascension Starbase')));
+const lateSources = late.influenceMap.filter(x => x.owner === 0), latePoints = influencePoints(lateSources);
+for (const b of late.starbases.filter(x => x.owner === 0 && x.type === 2)) {
+  const at = late.ships.find(x => x.name === b.name), k = lateSources.findIndex(x => x.tileX === Math.floor(at.x / 100) && x.tileY === Math.floor(at.y / 100));
+  const sum = b.modules.reduce((a, m) => a + late.starbaseModules[m].value, 0);
+  assert(Math.abs(latePoints[k] - sum * (1 + late.civs[0].abilities[9] / 100)) < 0.1, b.name);
+}

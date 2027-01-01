@@ -20,7 +20,7 @@ The map has 8 resources in `turn1.sav`. The parser gives their position, owner (
 - W: 5 bc maintenance per turn.
 
 ## Which modules you can add (exe 0x69C780)
-- The module's type equals the starbase's type (0 military, 1 economy, 2 influence, 3 mining, 4 Terror Star), or it is 6: any
+- The module's type equals the starbase's type (0 military, 1 economy, 2 influence, 3 mining, 4 Terror Star, 5 Ascension), or it is 6: any
   starbase but a Terror Star.
 - You know its technology, the starbase has the module it needs, and the starbase doesn't have it yet.
 - The repair kit is offered only for a damaged starbase.

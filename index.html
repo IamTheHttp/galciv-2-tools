@@ -454,7 +454,7 @@ tbody td:first-child { white-space: nowrap; }
       check(lists.length === 1, `${name.value} has ${lists.length} lists of modules`);
       const o = lists[0], counts = starbaseModules.map((m, k) => i32(o + 8 + 4 * k));
       const base = { name: name.value, owner: i32(e + 4), type: i32(o + 8 + 4 * n), modules: counts.flatMap((c, k) => c ? [k] : []) };
-      check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 4 && civs[base.owner], `${name.value} is out of range`);
+      check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 5 && civs[base.owner], `${name.value} is out of range`);
       ships[number].starbase = true;
       return [base];
     });
@@ -628,7 +628,7 @@ tbody td:first-child { white-space: nowrap; }
   // Modules a civilization can add (exe 0x69C780): the starbase's type or type 6 (any but a Terror Star), a known technology,
   // the module it needs, and not there yet. The repair kit is left out: the game offers it only for a damaged starbase.
   // add: in building order, one Constructor each. next: the technology is still missing.
-  const STARBASE_TYPES = ['military', 'economy', 'influence', 'mining', 'Terror Star'];
+  const STARBASE_TYPES = ['military', 'economy', 'influence', 'mining', 'Terror Star', 'Ascension'];
   function moduleChoices(save, owner, type, installed) {
     const known = new Set(save.civs[owner].known), tree = new Set(save.techTrees[owner].techs), have = new Set(installed), add = [], next = [];
     const fits = save.starbaseModules.filter(m => (m.type === type || (m.type === 6 && type !== 4)) && m.kind !== 'RepairSB' && !have.has(m.number));
