@@ -64,6 +64,8 @@
 
   // Output of a planet's buildings with its bonuses in %, as the game rounds it. Any building or planet bonus adds 1 research.
   const madeIndustry = (points, bonus) => fround(fround(fround(bonus / 100) + 1) * points);
+  // Social or military points after their bonus in %.
+  const madePoints = (points, bonus) => Math.trunc(fround(points + fround(points * bonus / 100)));
   const madeResearch = (points, own, civ) => Math.max(0, Math.trunc(fround(points + points * (own + civ) / 100)) + (own > 0 && points > 0 ? 1 : 0));
 
   // The parts of a civilization's bonus. rest: race, political party and Mining modules, which the save doesn't separate.
@@ -116,6 +118,13 @@
       const expected = whole(exactApproval + other), now = Math.max(approval, expected), gain = luck => growth(c.population, now, place, luck);
       const baseIndustry = sum('Industry'), industryBonus = Math.max(0, sum('ManufactureBonus')), sent = mining.reduce((a, b) => a + b.industry, 0);
       const baseResearch = sum('Research'), ownResearch = sum('ResearchBonus') + planet.researchBonus, civResearch = civ.abilities[8];
+      // What the planet pays for, from its spending in the save. Without a building in progress the social points go to the ship;
+      // without a ship in production the military points aren't used.
+      const upkeep = built.reduce((a, b) => a + (b.rule.Maintenance || 0), 0), points = share => Math.trunc(c.production * share / 100);
+      const building = planet.tiles.some(t => !t.finished), socialPoints = points(civ.social), militaryPoints = points(civ.military);
+      const paidSocial = building ? socialPoints : 0, paidShip = c.spending - upkeep - c.researchSpending - paidSocial;
+      const moved = !building && paidShip > 0 && paidShip === socialPoints + militaryPoints ? socialPoints : 0, paidMilitary = paidShip - moved;
+      const socialBonus = civ.abilities[6] + planet.productionBonus, militaryBonus = civ.abilities[7] + planet.productionBonus;
       const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
       return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
         name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
@@ -123,7 +132,10 @@
         gameIndustry: c.production, usedIndustry: Math.trunc((madeIndustry(baseIndustry, industryBonus) + sent) * civ.capacity / 100),
         gameResearch: c.researchSpending, usedResearch: Math.floor(baseResearch * civ.capacity * civ.research / 10000),
         research: madeResearch(baseResearch, ownResearch, civResearch), baseResearch, researchBonus: ownResearch + civResearch, civResearch, planetResearch: planet.researchBonus,
-        socialBonus: civ.abilities[6] + planet.productionBonus, militaryBonus: civ.abilities[7] + planet.productionBonus,
+        socialBonus, militaryBonus, rawIndustry: baseIndustry + sent, upkeep, building, socialPoints, militaryPoints, paidSocial, paidMilitary, moved,
+        spendingFits: paidMilitary === 0 || paidMilitary === militaryPoints,
+        social: madePoints(paidSocial, socialBonus), military: madePoints(paidMilitary, militaryBonus) + moved,
+        madeResearch: madeResearch(c.researchSpending, ownResearch, civResearch), moraleBonus: morale, growthBonus: place.bonus, influenceBonus: sum('PrestigeBonus') + civInfluenceBonus,
         baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
         growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0 }, 1), average: gain(1),

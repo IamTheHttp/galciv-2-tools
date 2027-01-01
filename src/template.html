@@ -62,11 +62,14 @@ body.over #drop { border-color: var(--accent); }
 [title] { cursor: help; }
 [hidden] { display: none !important; }
 tbody td:first-child { white-space: nowrap; }
-@media (max-width: 1560px) { th button, td { padding: 7px 6px; } }
-@media (max-width: 1400px) { th button, td { padding: 6px 5px; } body { font-size: 13px; } }
-@media (max-width: 1250px) { main { padding: 10px 8px 24px; } th button, td { padding: 6px 3px; } body { font-size: 12px; } .pop { min-width: 0; } }
-@media (max-width: 1100px) { th button, td { padding: 6px 2px; } body { font-size: 11px; } }
-@media (max-width: 720px) { th button, td { padding: 6px 5px; } body { font-size: 12.5px; } .pop { min-width: 0; } }
+#groups th { text-align: center; padding: 5px; border-bottom: 3px solid var(--line); }
+#groups .raw { border-bottom-color: var(--accent); } #groups .bonuses { border-bottom-color: var(--amber); } #groups .output { border-bottom-color: var(--green); }
+#main .start { border-left: 2px solid var(--muted); }
+#main td { white-space: nowrap; }
+#main th button, #main td { padding: 7px 6px; }
+@media (max-width: 1640px) { #main th button, #main td { padding: 7px 5px; } #main { font-size: 13px; } }
+@media (max-width: 1520px) { #main th button, #main td { padding: 6px 3px; } #main { font-size: 12px; } .pop { min-width: 0; } }
+@media (max-width: 1330px) { main { padding: 10px 8px 24px; } #main th button, #main td { padding: 6px 2px; } #main { font-size: 11px; } }
 </style>
 </head>
 <body>
@@ -88,9 +91,10 @@ tbody td:first-child { white-space: nowrap; }
       <label>Try tax rate <input id="rate" type="number" min="0" max="100" step="1"> %</label>
       <span class="goals">All colonies at <button id="goal50" type="button"></button> <button id="goal76" type="button"></button> <button id="goal100" type="button"></button></span>
       <span id="change" class="amber" role="status"></span>
-      <span class="muted">~ = estimate</span>
+      <label><input id="bonuses" type="checkbox" checked> Show bonuses</label>
+      <span class="muted">~ = estimate · – = not used</span>
     </div>
-    <table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
+    <table id="main"><thead><tr id="groups"></tr><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
     <h2>Starbase modules</h2>
     <p class="muted">One Constructor adds one module.</p>
     <table class="text"><thead><tr><th>Starbase</th><th>Installed</th><th>You can add now</th><th>Next, with a new technology</th></tr></thead><tbody id="bases"></tbody></table>
@@ -110,51 +114,61 @@ const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${
 const parts = (p, show) => [['Technology and events', p.technology], [`${p.resource} (${p.count} starbase${p.count === 1 ? '' : 's'})`, p.resources], ['Race, party or Mining modules', p.rest]]
   .filter(x => x[1]).map(([name, v]) => `${name} ${show(v)}`);
 const differs = (page, game) => page === game ? [] : [`At your capacity and sliders the page gets ${page}, the game ${game}: something else counts too.`];
+const industryNote = r => [`Industry ${r.gameIndustry} now, ${r.industry} at 100% capacity`, 'Starbases near the planet and a planet focus are not included.'];
+const spendTone = r => r.spendingFits && r.usedIndustry === r.gameIndustry ? '' : 'amber';
+const spendNote = r => [...differs(r.usedIndustry, r.gameIndustry), ...(r.spendingFits ? [] : ['The planet\'s spending in the save doesn\'t fit this: something else counts too.'])];
 const COLUMNS = [
   { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` + (r.quality === r.baseQuality ? '' : `\nBase ${r.baseQuality}`
       + (r.terraformed ? `\nTerraformed tiles +${r.terraformed}` : '') + (r.quality - r.baseQuality - r.terraformed ? `\nBonus ${r.quality - r.baseQuality - r.terraformed > 0 ? '+' : ''}${r.quality - r.baseQuality - r.terraformed}` : '')) },
-  { key: 'population', label: 'Population', text: r => billions(r.population) },
-  { key: 'max', label: 'Max population', text: r => r.stop < r.max ? `${r.stop / 1000} B of ${r.max / 1000} B` : r.max / 1000 + ' B', tone: r => r.stop < r.max ? 'amber' : '',
-    title: r => (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
-  { key: 'industryBonus', label: 'Industry bonus', text: r => signed(r.industryBonus),
-    title: r => [...r.built.filter(b => b.industryBonus).map(b => `${b.name}: ${signed(b.industryBonus)}`), 'It raises the buildings, not the asteroid mining.',
-      `Later, on the points you spend: social ${signed(r.socialBonus)}, military ${signed(r.militaryBonus)}. Starbases near the planet are not included.`].join('\n') },
-  { key: 'industry', label: 'Max industry', tone: r => r.usedIndustry === r.gameIndustry ? '' : 'amber',
-    title: r => [...differs(r.usedIndustry, r.gameIndustry), 'At 100% capacity', list(r, 'industry'), `Buildings ${r.baseIndustry} ${signed(r.industryBonus)}`, ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
-  { key: 'researchBonus', label: 'Research bonus', text: r => signed(r.researchBonus),
+  { key: 'population', group: 'Raw', label: 'Population', text: r => `${(r.population / 1000).toFixed(1)} of ${+(Math.min(r.max, r.stop) / 1000).toFixed(1)} B`, tone: r => r.stop < r.max ? 'amber' : '',
+    title: r => `${billions(r.population)}\nTurns to the maximum: ${isFull(r) ? 'full' : r.turns === Infinity ? 'never' : r.turns + '~'}, with average luck, at the same tax rate and buildings.\n` + (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
+  { key: 'rawIndustry', group: 'Raw', label: 'Industry', text: r => r.rawIndustry === r.baseIndustry ? r.baseIndustry : `${r.baseIndustry} + ${r.rawIndustry - r.baseIndustry}`,
+    title: r => ['Buildings' + (r.mining.length ? ' + asteroid mining' : ''), list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
+  { key: 'baseResearch', group: 'Raw', label: 'Research', title: r => list(r, 'research') },
+  { key: 'baseIncome', group: 'Raw', label: 'Tax', text: r => r.baseIncome.toFixed(1) + ' bc',
+    title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
+  { key: 'baseMorale', group: 'Raw', label: 'Morale', text: r => r.baseMorale.toFixed(1) + '%',
+    title: r => `100 − ${(100 - r.baseMorale).toFixed(1)} for the population.\nA +10% building adds ${(r.baseMorale / 10).toFixed(1)} approval.` },
+  { key: 'baseGrowth', group: 'Raw', label: 'Growth', text: r => isFull(r) ? '–' : signed(r.baseGrowth),
+    title: r => `Per turn, before the bonuses: from planet quality, approval and population.\n${signed(r.averageBase).slice(0, -1)} M with average luck. A planet gets at most 75 M, × 1.25 from 76% approval, × 2 at 100%.` },
+  { key: 'baseInfluence', group: 'Raw', label: 'Influence', text: r => r.baseInfluence.toFixed(1),
+    title: r => `${r.baseInfluence > 25 ? 'Capital 25 + p' : 'P'}opulation ${(r.baseInfluence % 25).toFixed(1)}.\nA +10% building adds ${(r.baseInfluence / 10).toFixed(1)}.` },
+  { key: 'industryBonus', group: 'Bonuses', label: 'Industry', text: r => signed(r.industryBonus),
+    title: r => [...r.built.filter(b => b.industryBonus).map(b => `${b.name}: ${signed(b.industryBonus)}`), 'It raises the buildings, not the asteroid mining.'].join('\n') },
+  { key: 'socialBonus', group: 'Bonuses', label: 'Social', text: r => signed(r.socialBonus), title: () => 'On the social points you spend. Starbases near the planet are not included.' },
+  { key: 'militaryBonus', group: 'Bonuses', label: 'Military', text: r => signed(r.militaryBonus), title: () => 'On the military points you spend. Starbases near the planet are not included.' },
+  { key: 'researchBonus', group: 'Bonuses', label: 'Research', text: r => signed(r.researchBonus),
     title: r => [`Civilization: ${signed(r.civResearch)}`, ...(r.planetResearch ? [`Planet: ${signed(r.planetResearch)}`] : []), ...r.built.filter(b => b.researchBonus).map(b => `${b.name}: ${signed(b.researchBonus)}`),
       'The bonuses are added together. Starbases near the planet are not included.'].join('\n') },
-  { key: 'research', label: 'Max research', tone: r => r.usedResearch === r.gameResearch ? '' : 'amber',
-    title: r => [...differs(r.usedResearch, r.gameResearch), 'At 100% capacity and 100% research', list(r, 'research'), `Buildings ${r.baseResearch} ${signed(r.researchBonus)}`].filter(Boolean).join('\n') },
-  { key: 'baseIncome', label: 'Base income', text: r => r.baseIncome.toFixed(1) + ' bc',
-    title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
-  { key: 'economy', label: 'Economy bonus', text: r => signed(r.economy),
+  { key: 'economy', group: 'Bonuses', label: 'Tax', text: r => signed(r.economy),
     title: r => [`Civilization: ${signed(r.civEconomy)}`, ...parts(r.economyParts, signed).map(x => '– ' + x), ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
       'Buildings are added, then multiplied by the civilization. Starbases near the planet are not included.'].join('\n') },
-  { key: 'income', label: 'Income', text: r => r.income + ' bc',
-    title: r => `${r.baseIncome.toFixed(1)} base ${signed(r.economy)} = ${r.exactIncome.toFixed(2)}. The game drops the decimals.` +
-      (Math.floor(r.exactIncome) === r.income ? '' : `\nThe game gives ${r.income}: something else counts too.`) },
-  { key: 'baseMorale', label: 'Base morale', text: r => r.baseMorale.toFixed(1) + '%',
-    title: r => `100 − ${(100 - r.baseMorale).toFixed(1)} for the population.\nA +10% building adds ${(r.baseMorale / 10).toFixed(1)} approval.` },
-  { key: 'addedMorale', label: 'Added morale', text: r => '+' + r.addedMorale.toFixed(1) + '%',
-    title: r => [...parts(r.moraleParts, v => `${signed(v)}: ${signed(r.baseMorale * v / 100).slice(0, -1)}`),
+  { key: 'moraleBonus', group: 'Bonuses', label: 'Morale', text: r => signed(r.moraleBonus),
+    title: r => [`Adds ${r.addedMorale.toFixed(1)} approval`, ...parts(r.moraleParts, v => `${signed(v)}: ${signed(r.baseMorale * v / 100).slice(0, -1)}`),
       ...r.built.filter(b => b.morale).map(b => `${b.name} ${signed(b.morale)}: +${(r.baseMorale * b.morale / 100).toFixed(1)}`),
       ...(r.quality > 10 ? ['Planet quality above 10: +10'] : []), 'Each bonus is a part of the base morale.'].join('\n') },
-  { key: 'approval', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
+  { key: 'growthBonus', group: 'Bonuses', label: 'Growth', text: r => signed(r.growthBonus),
+    title: r => [...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`)].join('\n') },
+  { key: 'influenceBonus', group: 'Bonuses', label: 'Influence', text: r => signed(r.influenceBonus),
+    title: r => [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`)].join('\n') },
+  { key: 'social', group: 'Output', label: 'Social', text: r => r.social || '–', tone: r => spendTone(r) || (r.social ? '' : 'muted'),
+    title: r => [...spendNote(r), r.building ? `You pay for ${r.paidSocial} points ${signed(r.socialBonus)}` : 'No building in progress.' + (r.moved ? ` Its ${r.moved} points go to the ship.` : ` Its ${r.socialPoints} points are not used, and cost nothing.`), ...industryNote(r)].join('\n') },
+  { key: 'military', group: 'Output', label: 'Military', text: r => r.military || '–', tone: r => spendTone(r) || (r.military ? '' : 'muted'),
+    title: r => [...spendNote(r), r.paidMilitary || r.moved ? `You pay for ${r.paidMilitary} points ${signed(r.militaryBonus)}` + (r.moved ? `\n+ ${r.moved} social points, without the bonus` : '') : `No ship in production. Its ${r.militaryPoints} points are not used, and cost nothing.`, ...industryNote(r)].join('\n') },
+  { key: 'madeResearch', group: 'Output', label: 'Research', tone: r => r.usedResearch === r.gameResearch ? '' : 'amber',
+    title: r => [...differs(r.usedResearch, r.gameResearch), `You pay for ${r.gameResearch} points ${signed(r.researchBonus)}`, `At 100% capacity and 100% research: ${r.research}`, 'Starbases near the planet are not included.'].join('\n') },
+  { key: 'income', group: 'Output', label: 'Income', text: r => r.income + ' bc',
+    title: r => `${r.baseIncome.toFixed(1)} base ${signed(r.economy)} = ${r.exactIncome.toFixed(2)}. The game drops the decimals.` +
+      (Math.floor(r.exactIncome) === r.income ? '' : `\nThe game gives ${r.income}: something else counts too.`) },
+  { key: 'approval', group: 'Output', label: 'Approval', text: r => r.approval + '%', tone: r => r.approval > 75 ? 'green' : r.approval > 40 ? '' : 'red',
     title: r => [`Base morale: ${r.baseMorale.toFixed(1)}`, `Added morale: +${r.addedMorale.toFixed(1)}`, `Tax rate ${r.taxRate}%: −${r.taxPenalty.toFixed(1)}`,
       ...(GC2Formulas.whole(r.exactApproval) === r.approval ? [] : [`The game gives ${r.approval}: something else counts too.`]),
       'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2'].join('\n') },
-  { key: 'baseGrowth', label: 'Base growth', text: r => isFull(r) ? '–' : signed(r.baseGrowth),
-    title: r => `Per turn, before the bonuses: from planet quality, approval and population.\n${signed(r.averageBase).slice(0, -1)} M with average luck. A planet gets at most 75 M, × 1.25 from 76% approval, × 2 at 100%.` },
-  { key: 'growthRate', label: 'Growth', text: r => isFull(r) ? 'full' : signed(r.growthRate),
+  { key: 'growthRate', group: 'Output', label: 'Growth', text: r => isFull(r) ? 'full' : signed(r.growthRate),
     title: r => [`${r.growth < 0 ? '' : '+'}${range(r.growth, r.growthFast)} M a turn` + (r.growth === r.growthFast ? '' : ': the game adds 0, 1 or 2 at random'),
       ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
       ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
-  { key: 'turns', label: 'Turns to max', text: r => r.turns === Infinity ? 'never' : r.turns ? r.turns + '~' : '–',
-    title: () => 'With average luck, at the same tax rate and buildings. Approval falls when the population grows, and that is counted.' },
-  { key: 'baseInfluence', label: 'Base influence', text: r => r.baseInfluence.toFixed(1),
-    title: r => `${r.baseInfluence > 25 ? 'Capital 25 + p' : 'P'}opulation ${(r.baseInfluence % 25).toFixed(1)}.\nA +10% building adds ${(r.baseInfluence / 10).toFixed(1)}.` },
-  { key: 'influence', label: 'Influence', text: r => r.influence.toFixed(1),
+  { key: 'influence', group: 'Output', label: 'Influence', text: r => r.influence.toFixed(1),
     title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`),
       `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
 ];
@@ -190,19 +204,26 @@ function render() {
   $('try').className = tried ? 'on' : '';
   const sign = sort.down ? -1 : 1;
   rows.sort((a, b) => a[sort.key] === b[sort.key] ? 0 : (a[sort.key] < b[sort.key] ? -sign : sign));
-  $('head').replaceChildren(...COLUMNS.map(c => {
+  const columns = COLUMNS.filter(c => c.group !== 'Bonuses' || $('bonuses').checked), starts = c => columns.find(x => x.group === c.group) === c ? 'start ' : '';
+  $('groups').replaceChildren(el('th', ''), ...['Raw', 'Bonuses', 'Output'].filter(g => columns.some(c => c.group === g)).map(g => {
+    const th = el('th', { Raw: 'Raw', Bonuses: 'Bonuses', Output: 'Output per turn' }[g], 'start ' + g.toLowerCase());
+    th.colSpan = columns.filter(c => c.group === g).length;
+    return th;
+  }));
+  $('head').replaceChildren(...columns.map(c => {
     const th = document.createElement('th'), on = sort.key === c.key, button = el('button', c.label + (on ? (sort.down ? ' ▾' : ' ▴') : ''));
     th.setAttribute('aria-sort', on ? (sort.down ? 'descending' : 'ascending') : 'none');
     button.onclick = () => { sort = { key: c.key, down: on ? !sort.down : c.key !== 'name' }; render(); };
+    if (c.group && starts(c)) th.className = 'start';
     th.append(button);
     return th;
   }));
   $('rows').replaceChildren(...rows.map(r => {
     const tr = document.createElement('tr');
-    for (const c of COLUMNS) {
-      const what = tried && r.approval < Number(tried) && ['baseGrowth', 'growthRate', 'turns'].includes(c.key) ||
-        whatIf && ['baseIncome', 'income', 'approval', 'baseGrowth', 'growthRate', 'turns'].includes(c.key);
-      const td = el('td', c.text ? c.text(r) : r[c.key], what ? 'amber' : c.tone ? c.tone(r) : '', c.title && c.title(r));
+    for (const c of columns) {
+      const what = tried && r.approval < Number(tried) && ['baseGrowth', 'growthRate'].includes(c.key) ||
+        whatIf && ['baseIncome', 'income', 'approval', 'baseGrowth', 'growthRate'].includes(c.key);
+      const td = el('td', c.text ? c.text(r) : r[c.key], ((c.group ? starts(c) : '') + (what ? 'amber' : c.tone ? c.tone(r) : '')).trim(), c.title && c.title(r));
       if (c.key === 'population') {
         const track = el('div', '', 'track'), fill = document.createElement('i');
         fill.style.width = Math.min(100, 100 * r.population / Math.min(r.max, r.stop)) + '%';
@@ -223,9 +244,9 @@ function render() {
     return tr;
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);
-  const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: billions(sum('population')), max: rows.reduce((a, r) => a + Math.min(r.max, r.stop), 0) / 1000 + ' B',
-    baseInfluence: sum('baseInfluence').toFixed(1), influence: sum('influence').toFixed(1), industry: sum('industry'), research: sum('research'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
-  $('total').replaceChildren(...COLUMNS.map(c => el('td', totals[c.key] ?? '')));
+  const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: `${(sum('population') / 1000).toFixed(1)} of ${+(rows.reduce((a, r) => a + Math.min(r.max, r.stop), 0) / 1000).toFixed(1)} B`,
+    baseInfluence: sum('baseInfluence').toFixed(1), influence: sum('influence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
+  $('total').replaceChildren(...columns.map(c => el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : '')));
 }
 function load(buffer) {
   $('error').textContent = '';
@@ -241,7 +262,8 @@ function load(buffer) {
 }
 const open = async file => { if (file) load(await file.arrayBuffer()); };
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
-$('try').onchange = $('rate').oninput = render;
+$('bonuses').checked = innerWidth >= 1180;
+$('try').onchange = $('rate').oninput = $('bonuses').onchange = render;
 
 // Folder watching (Edge, Chrome): loads the newest save when it is the same on two checks, so the game has finished writing it.
 let watching = null;

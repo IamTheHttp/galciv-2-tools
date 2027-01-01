@@ -34,6 +34,14 @@ capacity % × their %. Industry never becomes research, and 1 bc is paid per poi
 Research differ.
 Social and military spending are 0 on Earth in these saves.
 
+## Spending of a planet: fits every planet of the player on all 14 saves
+spending = maintenance of the finished buildings + research paid + social paid + military paid
+
+- Social paid = production x social %, without decimals. 0 without a building in progress.
+- Military paid = production x military %, without decimals. 0 without a ship in production; the points aren't used and cost nothing.
+- Without a building in progress, a ship in production gets the social points too (next section).
+- The page reads which case applies from the spending in the save. Output = paid x (1 + bonus); not compared with the game's screen.
+
 ## Idle social production (exe 0x47A240, 0x4791D0, 0x4794A0): not checked in the game
 - With no building in progress, the planet's social points (industry × capacity × social %) go to its military points, 1:1.
 - Only if the military slider is above 0.
