@@ -6,12 +6,12 @@
   const growthStop = quality => 20 * (quality + 1) ** 3;
 
   // Population growth in one turn, in millions. luck: 0, 1 or 2, each equally likely.
-  // place: { quality, bonus (growth, %), max }.
+  // place: { quality, bonus (growth, %), max, government (0 Imperial to 3 Federation) }.
   function growth(population, approval, place, luck) {
     if (approval < 20) return -Math.floor(population / 10);
     if (approval <= 40) return 0;
     const more = 1 + place.bonus / 100;
-    const rate = (Math.sqrt(place.quality + 1) * (approval - 29)) ** 0.25 * more;
+    const rate = (Math.sqrt(place.quality + 1) * (approval - 29) * ((place.government || 0) + 1)) ** 0.25 * more;
     let gain = Math.floor(population * (100 + rate) / 100) - population;
     if (gain > 0 && population > growthStop(place.quality)) return 0;
     gain = Math.floor(Math.min(75, gain + luck) * more);
@@ -43,7 +43,9 @@
   }
 
   // Economic bonus in %: the buildings' sum times the civilization's Economics, which counts as at least 1.
-  const economyBonus = (buildings, civ) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) / 100 - 100;
+  // Tax bonus of each government in %: Imperial, Republic, Democracy, Federation.
+  const GOVERNMENT_TAX = [0, 10, 20, 40];
+  const economyBonus = (buildings, civ, government = 0) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) * (100 + GOVERNMENT_TAX[government]) / 10000 - 100;
 
   // Tax of one of the player's planets in bc, before the game drops the decimals. difficulty: the save's value.
   function tax(population, taxRate, bonus, difficulty) {
@@ -101,8 +103,8 @@
       const value = (b, key) => (b.rule[key] || 0) * factor(b, key);
       const sum = key => built.reduce((a, b) => a + value(b, key), 0);
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
-      const place = { quality: planet.quality, bonus: civ.abilities[5] + sum('PopulationGrowthBonus'), max };
-      const economy = economyBonus(sum('EconomicBonus'), civEconomy), morale = civMorale + sum('MoraleBonus');
+      const place = { quality: planet.quality, bonus: civ.abilities[5] + sum('PopulationGrowthBonus'), max, government: civ.governmentLevel };
+      const economy = economyBonus(sum('EconomicBonus'), civEconomy, civ.governmentLevel), morale = civMorale + sum('MoraleBonus');
       const approvalNow = approvalOf(c.population, morale, civ.taxRate, planet.quality);
       // What the save counts and the formula doesn't stays the same while the population grows.
       const other = c.approval - whole(approvalNow), extra = c.taxRevenue - Math.floor(tax(c.population, civ.taxRate, economy, save.difficulty.value));
@@ -136,10 +138,10 @@
         spendingFits: paidMilitary === 0 || paidMilitary === militaryPoints,
         social: madePoints(paidSocial, socialBonus), military: madePoints(paidMilitary, militaryBonus) + moved,
         madeResearch: madeResearch(c.researchSpending, ownResearch, civResearch), moraleBonus: morale, growthBonus: place.bonus, influenceBonus: sum('PrestigeBonus') + civInfluenceBonus,
-        baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
+        baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, government: civ.government, governmentTax: GOVERNMENT_TAX[civ.governmentLevel], governmentGrowth: 100 * (civ.governmentLevel + 1) ** 0.25 - 100, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
-        growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0 }, 1), average: gain(1),
-        baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
+        growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0, government: 0 }, 1), average: gain(1),
+        baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0, government: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), industryBonus: b.rule.ManufactureBonus || 0, researchBonus: b.rule.ResearchBonus || 0, economy: b.rule.EconomicBonus || 0,
           morale: value(b, 'MoraleBonus'), moraleFactor: factor(b, 'MoraleBonus'), influence: value(b, 'PrestigeBonus'), influenceFactor: factor(b, 'PrestigeBonus'), growth: b.rule.PopulationGrowthBonus || 0, food: value(b, 'Food'), foodFactor: factor(b, 'Food'), foodBonus: b.rule.FoodProductionBonus || 0 })) };

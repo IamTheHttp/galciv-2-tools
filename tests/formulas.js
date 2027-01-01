@@ -115,6 +115,13 @@ for (const f of ['quick', 'auto-8943', 'auto-9372']) {
   const earth = colonies(load('influence.sav'), 0).find(r => r.name === 'Earth');
   assert.deepStrictEqual([earth.influenceBonus, earth.influence.toFixed(1), Math.floor(earth.totalInfluence)], [260, '111.7', 120]);
 }
+// Government: × 1.1 tax under a Republic, and a growth rate × 2^(1/4).
+{
+  const x = load('influence.sav'), imperial = colonies(x, 0);
+  assert.strictEqual(x.civs[0].government, 'Imperial');
+  x.civs[0].governmentLevel = 1;
+  colonies(x, 0).forEach((r, k) => assert(Math.abs(r.exactIncome / imperial[k].exactIncome - 1.1) < 1e-9 && r.growthRate >= imperial[k].growthRate));
+}
 // Known technologies and starbase modules.
 const newest = load('auto-new.sav'), names = list => list.map(m => m.name);
 assert.deepStrictEqual(newest.starbases, [{ name: 'Mining Starbase 42', owner: 0, type: 3, modules: [71] }, { name: 'Mining Starbase 51', owner: 5, type: 3, modules: [] }]);

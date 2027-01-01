@@ -43,6 +43,7 @@ The party name is at treasury + 0x4F2C. Offsets from the party name:
 | −80 | research spending % | confirmed (34) |
 | −76 | tax rate % | confirmed (33, 50) |
 | −72 | production capacity % | confirmed (67, 80) |
+| −12 | government: 0 Imperial, 1 Republic, 2 Democracy, 3 Federation | from the writer (exe 0x468DD5); 0 for every civilization on 15 saves |
 | +0xBBCA | income total: tax of all colonies + other income (tourism) | treasury 3000 to 3063 on `turn2.sav` = 109 − 46 colony spending |
 | +0xBC1E | text: empty or the name of a technology; its meaning is unknown | 4 AI civs on `quick.sav` |
 | end of that text + 0x14 | text: empty, or a ship name (`Star Fury M1 52`) | inferred |

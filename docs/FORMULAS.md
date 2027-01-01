@@ -185,7 +185,7 @@ empty queue. Earth: 24 = 12 research + 12 social.
 
 ### Population growth: from the exe, fits 11/11
 Function 0x479B30, per turn in millions, for approval of 41% or more:
-- rate % = (√(quality + 1) × (approval − 29) × (government + 1))^¼ × (1 + growth bonus). The government value is taken as 0.
+- rate % = (√(quality + 1) × (approval − 29) × (government + 1))^¼ × (1 + growth bonus). The government value is the save's.
 - gain = floor(population × rate %) + a random 0, 1 or 2 (`rand() % 3`), at most 75; then × (1 + growth bonus) and × 1 for
   41-75% approval, × 1.25 for 76-99%, × 2 for 100%, floored each time.
 - Growth bonus: the civilization's ability + the buildings' `PopulationGrowthBonus`. A planet value (planet + 1924) and a value of

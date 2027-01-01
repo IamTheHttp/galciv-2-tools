@@ -119,7 +119,7 @@ const COLUMNS = [
     title: r => ['Buildings' + (r.mining.length ? ' + asteroid mining' : ''), list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
   { key: 'baseResearch', group: 'Raw', label: 'Research', title: r => list(r, 'research') },
   { key: 'baseIncome', group: 'Raw', label: 'Tax', text: r => r.baseIncome.toFixed(1) + ' bc',
-    title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
+    title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) * (1 + r.governmentTax / 100) / 10).toFixed(1)} bc, less its maintenance.` },
   { key: 'baseMorale', group: 'Raw', label: 'Morale', text: r => r.baseMorale.toFixed(1) + '%',
     title: r => `100 − ${(100 - r.baseMorale).toFixed(1)} for the population.\nA +10% building adds ${(r.baseMorale / 10).toFixed(1)} approval.` },
   { key: 'baseGrowth', group: 'Raw', label: 'Growth', text: r => isFull(r) ? '–' : signed(r.baseGrowth),
@@ -134,14 +134,14 @@ const COLUMNS = [
     title: r => [`Civilization: ${signed(r.civResearch)}`, ...(r.planetResearch ? [`Planet: ${signed(r.planetResearch)}`] : []), ...r.built.filter(b => b.researchBonus).map(b => `${b.name}: ${signed(b.researchBonus)}`),
       'The bonuses are added together. Starbases near the planet are not included.'].join('\n') },
   { key: 'economy', group: 'Bonuses', label: 'Tax', text: r => signed(r.economy),
-    title: r => [`Civilization: ${signed(r.civEconomy)}`, ...parts(r.economyParts, signed).map(x => '– ' + x), ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
+    title: r => [...(r.governmentTax ? [`${r.government}: × ${1 + r.governmentTax / 100}`] : []), `Civilization: ${signed(r.civEconomy)}`, ...parts(r.economyParts, signed).map(x => '– ' + x), ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
       'Buildings are added, then multiplied by the civilization. Starbases near the planet are not included.'].join('\n') },
   { key: 'moraleBonus', group: 'Bonuses', label: 'Morale', text: r => signed(r.moraleBonus),
     title: r => [`Adds ${r.addedMorale.toFixed(1)} approval`, ...parts(r.moraleParts, v => `${signed(v)}: ${signed(r.baseMorale * v / 100).slice(0, -1)}`),
       ...r.built.filter(b => b.morale).map(b => `${b.name} ${signed(b.morale)}${tile(b, 'morale')}: +${(r.baseMorale * b.morale / 100).toFixed(1)}`),
       ...(r.quality > 10 ? ['Planet quality above 10: +10'] : []), 'Each bonus is a part of the base morale.'].join('\n') },
   { key: 'growthBonus', group: 'Bonuses', label: 'Growth', text: r => signed(r.growthBonus),
-    title: r => [...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`)].join('\n') },
+    title: r => [...(r.governmentGrowth ? [`${r.government}: growth rate × ${(1 + r.governmentGrowth / 100).toFixed(2)}`] : []), ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`)].join('\n') },
   { key: 'influenceBonus', group: 'Bonuses', label: 'Influence', text: r => signed(r.influenceBonus),
     title: r => [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`)].join('\n') },
   { key: 'social', group: 'Output', label: 'Social', text: r => r.social || '–', tone: r => spendTone(r) || (r.social ? '' : 'muted'),
@@ -159,7 +159,7 @@ const COLUMNS = [
       'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2'].join('\n') },
   { key: 'growthRate', group: 'Output', label: 'Growth', text: r => isFull(r) ? 'full' : signed(r.growthRate),
     title: r => [`${r.growth < 0 ? '' : '+'}${range(r.growth, r.growthFast)} M a turn` + (r.growth === r.growthFast ? '' : ': the game adds 0, 1 or 2 at random'),
-      ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
+      ...(r.governmentGrowth ? [`${r.government}: growth rate × ${(1 + r.governmentGrowth / 100).toFixed(2)}`] : []), ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
       ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
   { key: 'totalInfluence', group: 'Output', label: 'Influence', text: r => r.totalInfluence.toFixed(1),
     title: r => [`This planet: ${r.baseInfluence.toFixed(1)} ${signed(r.influenceBonus)} = ${r.influence.toFixed(1)}`, ...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`),
@@ -256,7 +256,7 @@ function load(buffer) {
   $('error').textContent = '';
   try {
     save = GC2Save.parse(buffer);
-    $('game').textContent = `${save.civs[0].name} · ${save.year} · ${save.difficulty.level}`;
+    $('game').textContent = `${save.civs[0].name} · ${save.civs[0].government} · ${save.year} · ${save.difficulty.level}`;
     render();
     $('drop').hidden = true;
     $('view').hidden = false;

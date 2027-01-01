@@ -97,6 +97,7 @@ tbody td:first-child { white-space: nowrap; }
   'use strict';
 
   const VERSION = 'v2.21 Twilight of the Arnor';
+  const GOVERNMENTS = ['Imperial', 'Republic', 'Democracy', 'Federation'];
   const PARTIES = ['Industrialist', 'Universalists', 'Federalists', 'Populists', 'WarParty', 'Pacifists', 'Technologists', 'Mercantile'];
   // Difficulty value -> level, from galciv.fandom.com/wiki/Difficulty_level. Only 40 is matched with a game.
   const DIFFICULTIES = {
@@ -367,13 +368,15 @@ tbody td:first-child { white-space: nowrap; }
       check(PARTIES.includes(partyName), `${text[0]}: "${partyName}" is not a political party`);
       const sliders = i32(party - 88) + i32(party - 84) + i32(party - 80);
       check(sliders >= 97 && sliders <= 100, `${text[0]}: the spending sliders add up to ${sliders}`);
+      const government = GOVERNMENTS[i32(party - 12)];
+      check(government, `${text[0]}: government ${i32(party - 12)} is out of range`);
       return {
         id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
         race: race.value, traits: traits.value, researchAdvantage: advantage.value,
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
-        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities, earned, known,
+        incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known,
       };
     });
 
@@ -442,12 +445,12 @@ tbody td:first-child { white-space: nowrap; }
   const growthStop = quality => 20 * (quality + 1) ** 3;
 
   // Population growth in one turn, in millions. luck: 0, 1 or 2, each equally likely.
-  // place: { quality, bonus (growth, %), max }.
+  // place: { quality, bonus (growth, %), max, government (0 Imperial to 3 Federation) }.
   function growth(population, approval, place, luck) {
     if (approval < 20) return -Math.floor(population / 10);
     if (approval <= 40) return 0;
     const more = 1 + place.bonus / 100;
-    const rate = (Math.sqrt(place.quality + 1) * (approval - 29)) ** 0.25 * more;
+    const rate = (Math.sqrt(place.quality + 1) * (approval - 29) * ((place.government || 0) + 1)) ** 0.25 * more;
     let gain = Math.floor(population * (100 + rate) / 100) - population;
     if (gain > 0 && population > growthStop(place.quality)) return 0;
     gain = Math.floor(Math.min(75, gain + luck) * more);
@@ -479,7 +482,9 @@ tbody td:first-child { white-space: nowrap; }
   }
 
   // Economic bonus in %: the buildings' sum times the civilization's Economics, which counts as at least 1.
-  const economyBonus = (buildings, civ) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) / 100 - 100;
+  // Tax bonus of each government in %: Imperial, Republic, Democracy, Federation.
+  const GOVERNMENT_TAX = [0, 10, 20, 40];
+  const economyBonus = (buildings, civ, government = 0) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) * (100 + GOVERNMENT_TAX[government]) / 10000 - 100;
 
   // Tax of one of the player's planets in bc, before the game drops the decimals. difficulty: the save's value.
   function tax(population, taxRate, bonus, difficulty) {
@@ -537,8 +542,8 @@ tbody td:first-child { white-space: nowrap; }
       const value = (b, key) => (b.rule[key] || 0) * factor(b, key);
       const sum = key => built.reduce((a, b) => a + value(b, key), 0);
       const max = Math.floor(sum('Food') * (100 + sum('FoodProductionBonus')) * 10);
-      const place = { quality: planet.quality, bonus: civ.abilities[5] + sum('PopulationGrowthBonus'), max };
-      const economy = economyBonus(sum('EconomicBonus'), civEconomy), morale = civMorale + sum('MoraleBonus');
+      const place = { quality: planet.quality, bonus: civ.abilities[5] + sum('PopulationGrowthBonus'), max, government: civ.governmentLevel };
+      const economy = economyBonus(sum('EconomicBonus'), civEconomy, civ.governmentLevel), morale = civMorale + sum('MoraleBonus');
       const approvalNow = approvalOf(c.population, morale, civ.taxRate, planet.quality);
       // What the save counts and the formula doesn't stays the same while the population grows.
       const other = c.approval - whole(approvalNow), extra = c.taxRevenue - Math.floor(tax(c.population, civ.taxRate, economy, save.difficulty.value));
@@ -572,10 +577,10 @@ tbody td:first-child { white-space: nowrap; }
         spendingFits: paidMilitary === 0 || paidMilitary === militaryPoints,
         social: madePoints(paidSocial, socialBonus), military: madePoints(paidMilitary, militaryBonus) + moved,
         madeResearch: madeResearch(c.researchSpending, ownResearch, civResearch), moraleBonus: morale, growthBonus: place.bonus, influenceBonus: sum('PrestigeBonus') + civInfluenceBonus,
-        baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, income: Math.floor(exactIncome) + extra, exactIncome,
+        baseIncome: tax(c.population, taxRate, 0, save.difficulty.value), economy, civEconomy, economyParts, government: civ.government, governmentTax: GOVERNMENT_TAX[civ.governmentLevel], governmentGrowth: 100 * (civ.governmentLevel + 1) ** 0.25 - 100, income: Math.floor(exactIncome) + extra, exactIncome,
         baseMorale: baseMorale(c.population), civMorale, moraleParts, addedMorale: exactApproval + taxPenalty(taxRate) - baseMorale(c.population), taxRate, taxPenalty: taxPenalty(taxRate), approval: expected, exactApproval, taxFor50: taxFor(50), taxFor76: taxFor(76), taxFor100: taxFor(100),
-        growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0 }, 1), average: gain(1),
-        baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
+        growth: gain(0), growthFast: gain(2), averageBase: growth(c.population, now, { ...place, bonus: 0, government: 0 }, 1), average: gain(1),
+        baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0, government: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), industryBonus: b.rule.ManufactureBonus || 0, researchBonus: b.rule.ResearchBonus || 0, economy: b.rule.EconomicBonus || 0,
           morale: value(b, 'MoraleBonus'), moraleFactor: factor(b, 'MoraleBonus'), influence: value(b, 'PrestigeBonus'), influenceFactor: factor(b, 'PrestigeBonus'), growth: b.rule.PopulationGrowthBonus || 0, food: value(b, 'Food'), foodFactor: factor(b, 'Food'), foodBonus: b.rule.FoodProductionBonus || 0 })) };
@@ -637,7 +642,7 @@ const COLUMNS = [
     title: r => ['Buildings' + (r.mining.length ? ' + asteroid mining' : ''), list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
   { key: 'baseResearch', group: 'Raw', label: 'Research', title: r => list(r, 'research') },
   { key: 'baseIncome', group: 'Raw', label: 'Tax', text: r => r.baseIncome.toFixed(1) + ' bc',
-    title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) / 10).toFixed(1)} bc, less its maintenance.` },
+    title: r => `Tax before the bonuses, from population, tax rate and difficulty.\nA +10% building adds ${(r.baseIncome * (1 + Math.max(1, r.civEconomy) / 100) * (1 + r.governmentTax / 100) / 10).toFixed(1)} bc, less its maintenance.` },
   { key: 'baseMorale', group: 'Raw', label: 'Morale', text: r => r.baseMorale.toFixed(1) + '%',
     title: r => `100 − ${(100 - r.baseMorale).toFixed(1)} for the population.\nA +10% building adds ${(r.baseMorale / 10).toFixed(1)} approval.` },
   { key: 'baseGrowth', group: 'Raw', label: 'Growth', text: r => isFull(r) ? '–' : signed(r.baseGrowth),
@@ -652,14 +657,14 @@ const COLUMNS = [
     title: r => [`Civilization: ${signed(r.civResearch)}`, ...(r.planetResearch ? [`Planet: ${signed(r.planetResearch)}`] : []), ...r.built.filter(b => b.researchBonus).map(b => `${b.name}: ${signed(b.researchBonus)}`),
       'The bonuses are added together. Starbases near the planet are not included.'].join('\n') },
   { key: 'economy', group: 'Bonuses', label: 'Tax', text: r => signed(r.economy),
-    title: r => [`Civilization: ${signed(r.civEconomy)}`, ...parts(r.economyParts, signed).map(x => '– ' + x), ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
+    title: r => [...(r.governmentTax ? [`${r.government}: × ${1 + r.governmentTax / 100}`] : []), `Civilization: ${signed(r.civEconomy)}`, ...parts(r.economyParts, signed).map(x => '– ' + x), ...r.built.filter(b => b.economy).map(b => `${b.name}: ${signed(b.economy)}`),
       'Buildings are added, then multiplied by the civilization. Starbases near the planet are not included.'].join('\n') },
   { key: 'moraleBonus', group: 'Bonuses', label: 'Morale', text: r => signed(r.moraleBonus),
     title: r => [`Adds ${r.addedMorale.toFixed(1)} approval`, ...parts(r.moraleParts, v => `${signed(v)}: ${signed(r.baseMorale * v / 100).slice(0, -1)}`),
       ...r.built.filter(b => b.morale).map(b => `${b.name} ${signed(b.morale)}${tile(b, 'morale')}: +${(r.baseMorale * b.morale / 100).toFixed(1)}`),
       ...(r.quality > 10 ? ['Planet quality above 10: +10'] : []), 'Each bonus is a part of the base morale.'].join('\n') },
   { key: 'growthBonus', group: 'Bonuses', label: 'Growth', text: r => signed(r.growthBonus),
-    title: r => [...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`)].join('\n') },
+    title: r => [...(r.governmentGrowth ? [`${r.government}: growth rate × ${(1 + r.governmentGrowth / 100).toFixed(2)}`] : []), ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`)].join('\n') },
   { key: 'influenceBonus', group: 'Bonuses', label: 'Influence', text: r => signed(r.influenceBonus),
     title: r => [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`)].join('\n') },
   { key: 'social', group: 'Output', label: 'Social', text: r => r.social || '–', tone: r => spendTone(r) || (r.social ? '' : 'muted'),
@@ -677,7 +682,7 @@ const COLUMNS = [
       'Growth: 0–40% none, 41–75% × 1, 76–99% × 1.25, 100% × 2'].join('\n') },
   { key: 'growthRate', group: 'Output', label: 'Growth', text: r => isFull(r) ? 'full' : signed(r.growthRate),
     title: r => [`${r.growth < 0 ? '' : '+'}${range(r.growth, r.growthFast)} M a turn` + (r.growth === r.growthFast ? '' : ': the game adds 0, 1 or 2 at random'),
-      ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
+      ...(r.governmentGrowth ? [`${r.government}: growth rate × ${(1 + r.governmentGrowth / 100).toFixed(2)}`] : []), ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
       ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
   { key: 'totalInfluence', group: 'Output', label: 'Influence', text: r => r.totalInfluence.toFixed(1),
     title: r => [`This planet: ${r.baseInfluence.toFixed(1)} ${signed(r.influenceBonus)} = ${r.influence.toFixed(1)}`, ...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`),
@@ -774,7 +779,7 @@ function load(buffer) {
   $('error').textContent = '';
   try {
     save = GC2Save.parse(buffer);
-    $('game').textContent = `${save.civs[0].name} · ${save.year} · ${save.difficulty.level}`;
+    $('game').textContent = `${save.civs[0].name} · ${save.civs[0].government} · ${save.year} · ${save.difficulty.level}`;
     render();
     $('drop').hidden = true;
     $('view').hidden = false;

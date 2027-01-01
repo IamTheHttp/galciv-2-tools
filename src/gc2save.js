@@ -3,6 +3,7 @@
   'use strict';
 
   const VERSION = 'v2.21 Twilight of the Arnor';
+  const GOVERNMENTS = ['Imperial', 'Republic', 'Democracy', 'Federation'];
   const PARTIES = ['Industrialist', 'Universalists', 'Federalists', 'Populists', 'WarParty', 'Pacifists', 'Technologists', 'Mercantile'];
   // Difficulty value -> level, from galciv.fandom.com/wiki/Difficulty_level. Only 40 is matched with a game.
   const DIFFICULTIES = {
@@ -273,13 +274,15 @@
       check(PARTIES.includes(partyName), `${text[0]}: "${partyName}" is not a political party`);
       const sliders = i32(party - 88) + i32(party - 84) + i32(party - 80);
       check(sliders >= 97 && sliders <= 100, `${text[0]}: the spending sliders add up to ${sliders}`);
+      const government = GOVERNMENTS[i32(party - 12)];
+      check(government, `${text[0]}: government ${i32(party - 12)} is out of range`);
       return {
         id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
         race: race.value, traits: traits.value, researchAdvantage: advantage.value,
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
-        incomeTotal: i32(party + 0xBBCA), party: partyName, abilities, earned, known,
+        incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known,
       };
     });
 
