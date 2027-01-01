@@ -52,7 +52,7 @@
   }
 
   // The tile bonus kinds that multiply each output.
-  const TILE_BONUS = { Industry: [3, 8], Research: [1, 6] };
+  const TILE_BONUS = { Industry: [3, 8, 10], Research: [1, 6, 9], Food: [2, 7], MoraleBonus: [4], PrestigeBonus: [5] };
 
   // Industry that a mining base sends to its planet: 10% less for each tile after the first, at least 1.
   const { fround } = Math, tile = v => Math.floor(v / 100);
@@ -142,7 +142,7 @@
         baseGrowth: 100 * growth(c.population, now, { ...place, bonus: 0 }, 1) / c.population, growthRate: 100 * gain(1) / c.population, civGrowth: civ.abilities[5], turns: turnsToMax(c.population, approvalAt, place),
         built: built.map(b => ({ name: b.rule.S_Name, industry: value(b, 'Industry'), research: value(b, 'Research'),
           industryFactor: factor(b, 'Industry'), researchFactor: factor(b, 'Research'), industryBonus: b.rule.ManufactureBonus || 0, researchBonus: b.rule.ResearchBonus || 0, economy: b.rule.EconomicBonus || 0,
-          morale: b.rule.MoraleBonus || 0, influence: b.rule.PrestigeBonus || 0, growth: b.rule.PopulationGrowthBonus || 0, food: b.rule.Food || 0, foodBonus: b.rule.FoodProductionBonus || 0 })) };
+          morale: value(b, 'MoraleBonus'), moraleFactor: factor(b, 'MoraleBonus'), influence: value(b, 'PrestigeBonus'), influenceFactor: factor(b, 'PrestigeBonus'), growth: b.rule.PopulationGrowthBonus || 0, food: value(b, 'Food'), foodFactor: factor(b, 'Food'), foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
     const shared = civInfluence([...rows].sort((a, b) => a.id - b.id).map(r => r.influence), civInfluenceBonus);
     return rows.map(r => ({ ...r, civInfluence: shared }));

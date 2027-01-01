@@ -101,7 +101,8 @@ const billions = millions => (millions / 1000).toFixed(3) + ' B';
 const signed = n => `${n < 0 ? '−' : '+'}${+Math.abs(n).toFixed(1)}%`;
 const range = (a, b) => a === b ? `${a}` : `${a}–${b}`;
 const isFull = r => r.population >= Math.min(r.max, r.stop);
-const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${b[key]}${b[key + 'Factor'] > 1 ? ` (tile bonus × ${b[key + 'Factor']})` : ''}`).join('\n');
+const tile = (b, key) => b[key + 'Factor'] > 1 ? ` (tile bonus × ${b[key + 'Factor']})` : '';
+const list = (row, key) => row.built.filter(b => b[key]).map(b => `${b.name}: ${b[key]}${tile(b, key)}`).join('\n');
 // A civilization bonus by source. show: the text for a part of it.
 const parts = (p, show) => [['Technology and events', p.technology], [`${p.resource} (${p.count} starbase${p.count === 1 ? '' : 's'})`, p.resources], ['Race, party or Mining modules', p.rest]]
   .filter(x => x[1]).map(([name, v]) => `${name} ${show(v)}`);
@@ -113,7 +114,7 @@ const COLUMNS = [
   { key: 'name', label: 'Colony', text: r => `${r.name} (${r.quality})`, title: r => `Planet quality ${r.quality}` + (r.quality === r.baseQuality ? '' : `\nBase ${r.baseQuality}`
       + (r.terraformed ? `\nTerraformed tiles +${r.terraformed}` : '') + (r.quality - r.baseQuality - r.terraformed ? `\nBonus ${r.quality - r.baseQuality - r.terraformed > 0 ? '+' : ''}${r.quality - r.baseQuality - r.terraformed}` : '')) },
   { key: 'population', group: 'Raw', label: 'Population', text: r => `${(r.population / 1000).toFixed(1)} of ${+(Math.min(r.max, r.stop) / 1000).toFixed(1)} B`, tone: r => r.stop < r.max ? 'amber' : '',
-    title: r => `${billions(r.population)}\nTurns to the maximum: ${isFull(r) ? 'full' : r.turns === Infinity ? 'never' : r.turns + '~'}, with average luck, at the same tax rate and buildings.\n` + (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
+    title: r => `${billions(r.population)}\nTurns to the maximum: ${isFull(r) ? 'full' : r.turns === Infinity ? 'never' : r.turns + '~'}, with average luck, at the same tax rate and buildings.\n` + (r.stop < r.max ? `Growth stops at ${r.stop / 1000} B because the planet quality is ${r.quality}.\n` : '') + '1 food feeds 1 B\n' + r.built.filter(b => b.food || b.foodBonus).map(b => `${b.name}: ${b.food ? b.food + ' food' + tile(b, 'food') : ''}${b.food && b.foodBonus ? ', ' : ''}${b.foodBonus ? '+' + b.foodBonus + '%' : ''}`).join('\n') },
   { key: 'rawIndustry', group: 'Raw', label: 'Industry', text: r => r.rawIndustry === r.baseIndustry ? r.baseIndustry : `${r.baseIndustry} + ${r.rawIndustry - r.baseIndustry}`,
     title: r => ['Buildings' + (r.mining.length ? ' + asteroid mining' : ''), list(r, 'industry'), ...r.mining.map(b => `${b.name}: ${b.industry} of ${b.value} (${b.distance} tile${b.distance === 1 ? '' : 's'} away)`)].filter(Boolean).join('\n') },
   { key: 'baseResearch', group: 'Raw', label: 'Research', title: r => list(r, 'research') },
@@ -137,12 +138,12 @@ const COLUMNS = [
       'Buildings are added, then multiplied by the civilization. Starbases near the planet are not included.'].join('\n') },
   { key: 'moraleBonus', group: 'Bonuses', label: 'Morale', text: r => signed(r.moraleBonus),
     title: r => [`Adds ${r.addedMorale.toFixed(1)} approval`, ...parts(r.moraleParts, v => `${signed(v)}: ${signed(r.baseMorale * v / 100).slice(0, -1)}`),
-      ...r.built.filter(b => b.morale).map(b => `${b.name} ${signed(b.morale)}: +${(r.baseMorale * b.morale / 100).toFixed(1)}`),
+      ...r.built.filter(b => b.morale).map(b => `${b.name} ${signed(b.morale)}${tile(b, 'morale')}: +${(r.baseMorale * b.morale / 100).toFixed(1)}`),
       ...(r.quality > 10 ? ['Planet quality above 10: +10'] : []), 'Each bonus is a part of the base morale.'].join('\n') },
   { key: 'growthBonus', group: 'Bonuses', label: 'Growth', text: r => signed(r.growthBonus),
     title: r => [...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`)].join('\n') },
   { key: 'influenceBonus', group: 'Bonuses', label: 'Influence', text: r => signed(r.influenceBonus),
-    title: r => [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`)].join('\n') },
+    title: r => [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`)].join('\n') },
   { key: 'social', group: 'Output', label: 'Social', text: r => r.social || '–', tone: r => spendTone(r) || (r.social ? '' : 'muted'),
     title: r => [...spendNote(r), r.building ? `You pay for ${r.paidSocial} points ${signed(r.socialBonus)}` : 'No building in progress.' + (r.moved ? ` Its ${r.moved} points go to the ship.` : ` Its ${r.socialPoints} points are not used, and cost nothing.`), ...industryNote(r)].join('\n') },
   { key: 'military', group: 'Output', label: 'Military', text: r => r.military || '–', tone: r => spendTone(r) || (r.military ? '' : 'muted'),
@@ -161,7 +162,7 @@ const COLUMNS = [
       ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
       ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
   { key: 'influence', group: 'Output', label: 'Influence', text: r => r.influence.toFixed(1),
-    title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`),
+    title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`),
       `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
 ];
 // Columns about the same thing light up together. Industry feeds both Social and Military.

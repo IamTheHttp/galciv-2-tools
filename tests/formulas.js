@@ -106,6 +106,15 @@ for (const f of ['quick', 'auto-8943', 'auto-9372']) {
     assert(Math.abs((r.influence + r.civInfluence) ** 0.75 - e.radius) < 0.001, `${f} ${r.name} influence`);
   }
 }
+// Tile bonuses: morale × 2 on Toria, influence × 2 on Torus IV and on Earth's Political Capital.
+{
+  const x = load('cap.sav'), toria = colonies(x, 4).find(r => r.name === 'Toria'), torus = colonies(x, 4).find(r => r.name === 'Torus IV'), p = x.planets.find(k => k.name === 'Torus IV');
+  assert.strictEqual(whole(toria.exactApproval), x.colonies.find(c => c.planet === toria.id).approval);
+  const e = x.influenceMap.find(k => k.owner === 4 && k.tileX === Math.floor(p.x / 100) && k.tileY === Math.floor(p.y / 100));
+  assert(Math.abs((torus.influence + torus.civInfluence) ** 0.75 - e.radius) < 0.001);
+  const earth = colonies(load('influence.sav'), 0).find(r => r.name === 'Earth');
+  assert.deepStrictEqual([earth.influenceBonus, earth.influence.toFixed(1)], [260, '111.7']);
+}
 // Known technologies and starbase modules.
 const newest = load('auto-new.sav'), names = list => list.map(m => m.name);
 assert.deepStrictEqual(newest.starbases, [{ name: 'Mining Starbase 42', owner: 0, type: 3, modules: [71] }, { name: 'Mining Starbase 51', owner: 5, type: 3, modules: [] }]);

@@ -27,9 +27,9 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | one entry per building, by tile | int 1, improvement number, 32, shields done, cost, finished (0/1), x, y, the improvement number again, a text (`None`), tile bonus kind, tile multiplier (float) | cost equals the rules' `Cost`, is lower for an upgrade (Factory 36 of 70), and is 1 for a Thalan capital (rules: 0) |
 | an upgrade in the queue | the same start, without a tile multiplier after the text; not finished | on `cap.sav` |
 
-Tile bonus kinds seen: 1 (×2) and 6 (×4) research, 3 (×2) and 8 (×4) industry, 4 (×2) unknown. Inferred from the buildings that
-the civilizations put there. Kind 8 is confirmed in the game: Earth's industry is 40 = 24 + 4 × 4 on `quick.sav`. The effect of
-the other kinds is not confirmed.
+Tile bonus kinds (exe 0x47DB81): 1, 6, 9 research; 2, 7 food; 3, 8, 10 industry; 4 `MoraleBonus`; 5 `PrestigeBonus` (influence). The
+multiplier counts only for that value of the building on the tile. Seen: × 4 for 6 and 8, × 2 for 1 to 5. Checked: industry (Earth 40 =
+24 + 4 × 4 on `quick.sav`), morale (Toria, Iconia, Drengi), influence (Torus IV on `cap.sav`). Food: no finished farm on such a tile yet.
 
 ## Civs
 Record + 16: 15 strings (name, short name, leader, home planet, home star, images, videos, race key), int, race, 2 ints,
