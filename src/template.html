@@ -66,6 +66,7 @@ tbody td:first-child { white-space: nowrap; }
 #groups .raw { border-bottom-color: var(--accent); } #groups .bonuses { border-bottom-color: var(--amber); } #groups .output { border-bottom-color: var(--green); }
 #main .start { border-left: 2px solid var(--muted); }
 #main td { white-space: nowrap; }
+#main .hit { background: #26405c; }
 #main th button, #main td { padding: 7px 6px; }
 @media (max-width: 1640px) { #main th button, #main td { padding: 7px 5px; } #main { font-size: 13px; } }
 @media (max-width: 1520px) { #main th button, #main td { padding: 6px 3px; } #main { font-size: 12px; } .pop { min-width: 0; } }
@@ -172,6 +173,15 @@ const COLUMNS = [
     title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}`),
       `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
 ];
+// Columns about the same thing light up together. Industry feeds both Social and Military.
+const TOPICS = { rawIndustry: ['social', 'military'], industryBonus: ['social', 'military'], socialBonus: ['social'], social: ['social'], militaryBonus: ['military'], military: ['military'],
+  baseResearch: ['research'], researchBonus: ['research'], madeResearch: ['research'], baseIncome: ['tax'], economy: ['tax'], income: ['tax'],
+  baseMorale: ['morale'], moraleBonus: ['morale'], approval: ['morale'], baseGrowth: ['growth'], growthBonus: ['growth'], growthRate: ['growth'],
+  baseInfluence: ['influence'], influenceBonus: ['influence'], influence: ['influence'] };
+function light(cell) {
+  const topics = cell && cell.dataset.key && TOPICS[cell.dataset.key] || [];
+  for (const c of $('main').querySelectorAll('[data-key]')) c.classList.toggle('hit', (TOPICS[c.dataset.key] || []).some(x => topics.includes(x)));
+}
 // What a module gives, from its kind and value in the rules.
 const EFFECT = { Mining: v => `+${v}% to the resource bonus`, ProductionAssist: v => `+${v}% production near it`, Culture: v => `${v} influence points`, Trade: v => `+${v}% trade near it`,
   StarbaseAttack: () => 'attack', StarbaseDefense: () => 'defense', AttackAssist: () => 'attack for ships near it', DefenseAssist: () => 'defense for ships near it',
@@ -215,6 +225,7 @@ function render() {
     th.setAttribute('aria-sort', on ? (sort.down ? 'descending' : 'ascending') : 'none');
     button.onclick = () => { sort = { key: c.key, down: on ? !sort.down : c.key !== 'name' }; render(); };
     if (c.group && starts(c)) th.className = 'start';
+    th.dataset.key = c.key;
     th.append(button);
     return th;
   }));
@@ -224,6 +235,7 @@ function render() {
       const what = tried && r.approval < Number(tried) && ['baseGrowth', 'growthRate'].includes(c.key) ||
         whatIf && ['baseIncome', 'income', 'approval', 'baseGrowth', 'growthRate'].includes(c.key);
       const td = el('td', c.text ? c.text(r) : r[c.key], ((c.group ? starts(c) : '') + (what ? 'amber' : c.tone ? c.tone(r) : '')).trim(), c.title && c.title(r));
+      td.dataset.key = c.key;
       if (c.key === 'population') {
         const track = el('div', '', 'track'), fill = document.createElement('i');
         fill.style.width = Math.min(100, 100 * r.population / Math.min(r.max, r.stop)) + '%';
@@ -246,7 +258,7 @@ function render() {
   const sum = key => rows.reduce((a, r) => a + r[key], 0);
   const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: `${(sum('population') / 1000).toFixed(1)} of ${+(rows.reduce((a, r) => a + Math.min(r.max, r.stop), 0) / 1000).toFixed(1)} B`,
     baseInfluence: sum('baseInfluence').toFixed(1), influence: sum('influence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
-  $('total').replaceChildren(...columns.map(c => el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : '')));
+  $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
 function load(buffer) {
   $('error').textContent = '';
@@ -262,6 +274,8 @@ function load(buffer) {
 }
 const open = async file => { if (file) load(await file.arrayBuffer()); };
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+$('main').onmouseover = e => light(e.target.closest('th, td'));
+$('main').onmouseleave = () => light(null);
 $('bonuses').checked = innerWidth >= 1200;
 $('try').onchange = $('rate').oninput = $('bonuses').onchange = render;
 
