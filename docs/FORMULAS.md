@@ -7,7 +7,7 @@ production in use = floor(24 × capacity %). 67% → 16, 80% → 19. The 24 is t
 
 ## Industry of a planet: from the exe, fits 13/13 on `auto-9372.sav`
 Function 0x478F10: (buildings × (1 + planet bonus) + asteroid mining) × capacity %. No building or civilization bonus raises the
-mining part. An AI civ makes 58.9% of its buildings' industry on Beginner, and all of its mining.
+mining part. An AI civ makes a part of its buildings' industry (see Difficulty) and all of its mining.
 
 ### Asteroid mining (0x458B90)
 Each mining base sends to one planet: value × (1 − 10% for each tile after the first), at least 33%, without decimals, at
@@ -121,8 +121,7 @@ floor(floor(tax rate^0.9) × √population / 100 × (1 + buildings) × (1 + plan
 - The bonuses multiply. Adding them fits 4/9.
 - In the code, not on a save: government (1.1, 1.2 or 1.4), a factor 1 + a civilization value / 10, two events that double it, one
   that multiplies it by 0.75, treasury above 20000 (revenue^0.95), more than 15 of a counted item, probably colonies (÷ (count − 15)^0.05).
-- AI civs: no difficulty factor; instead a value of the civilization, plus 20 when it is below 80, to a power of 1 to 1.16, / 100.
-  The saves give 0.68–0.70 on `turn1-tax50.sav`.
+- AI civs: no difficulty factor; see Difficulty.
 
 ## Net income: confirmed on one turn
 tax + tourism − spending. At 50% tax the game shows 44 + 73 − 5 = 112.
@@ -194,15 +193,13 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 
 | # | Formula | Best lead |
 |---|---|---|
-| 1 | Tax revenue of the AI civs | See Tax revenue above: which civilization value the AI factor uses is unknown |
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
 | 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |
 | 8 | Large treasury penalty | F: above 20,000 bc, about −21% to −23% income |
-| 9 | AI bonuses by difficulty | S: economy 100% at Tough, 105% Painful, 125% Crippling, 200–400% above |
 | 12 | Revolt | M: the number in parentheses is foreign influence / native influence; at 4 the colony can rebel each turn. The chance is unknown |
 | 13 | Social and military production | M: 1 bc per point, no cost with an empty queue. How the bonuses apply is unknown |
 | 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |
-| 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: × 4, × 2 + 50 and + 50 instead of × 6, details unknown |
+| 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: see Difficulty |
 | 19 | Ship upgrade cost | none |
 | 20 | Diplomatic relations and trade values | none |
 | 21 | Elections | none |
@@ -238,5 +235,28 @@ Treasury change = income total − the spending of all colonies: 109 − (24 + 2
 Cost 55, price 442 bc for the Terrans (the player read it in the game): floor(floor(55^1.1) × 6 × 0.9) = 442. The 0.9 fits the
 Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price only; whether progress lowers it isn't checked.
 
-### Difficulty
-The saves are at Beginner (40), where the AI is Sub-Normal. Lead 9 for this level: the manual gives the AI 50% economy.
+### Economy and research treaties: from the exe, not checked in a game
+- One civ gives, one gets, always 10% (0x6BC394, 0x43358E). Economy: of the giver's income before treaties (0x727110: tax, trade,
+  tourism). Research: of the giver's research spending (0x727150), added to the receiver's current technology (0x492326).
+- No code takes the 10% from the giver. Both are recomputed from the giver's current values.
+- Offered (0x726E80) when the two are not at war and the giver gives no other active treaty of that kind. No technology is checked.
+- War between the two ends them (0x4678FB).
+- Price (0x726C80): economy 20 × the giver's tax + 500, half the first part above 80% tax; research 10 × (research spending ×
+  (2 − research slider) + 100), × 3 from an AI. Before turn 100, without an alliance: 50,000, and 100 as the value of what you give.
+
+### Difficulty: from the exe; AI tax and AI industry fit the saves (all Beginner)
+Game + 31468 = the difficulty, or the average AI level when each opponent has its own. L = the level of one AI (civilization + 70120),
+set from the table at 8559776 by 0x4D0600, which also gives the start bonuses. `src/formulas.js` has the numbers per level.
+- The exe reads the game difficulty for the player's tax, two lease plans, the AI rush price and the yearly tips, and nothing else.
+- AI economy E (`FinancialResources`, default 100) = L + 20, set by 0x5D3100 unless (`AIAbilities` + E − 40) / 2 is in the same level
+  band as L. All races have 50 and 100 in RaceConfig.xml, so it stays 100 at Challenging.
+- AI tax (0x47A720): v = E + (turn / 50 from L 120), + 20 when below 80. Factor v^p / 100; p = 1.02 to turn 32, 1.04 to 62, 1.05 to 102,
+  1.08 to 202, 1.12 to 452, 1.14 to 752, then 1.16. Up to turn 10 the factor v / 100 applies as well.
+  Beginner: 0.699, 0.873, 0.953, 0.996, 1.136. Each of 12 saves fits one of them on all its AI planets; on `turn1`, `turn2` and `quick` some planets miss.
+- AI industry of buildings (0x478F10) and AI research points (0x47AB80): (L + 1)^1.1 / 100, half below 20.
+- AI research output (0x47A000): × (1.2 L / 80)^1.2 above 80. AI social and military output (0x47A460, 0x4794A0): × 2 above 95.
+- AI hull space (0x6F6A00): × 1.3 above 95. AI start treasury: 3000, above 80 (L + 120) × 25.
+- AI rush (0x4321A0): when random(L) > 20 and its treasury is above points left × √(120 − difficulty); the price is then multiplied by 0.
+- AI–AI technology trade (0x432940): goes on when random(L + 30) ≥ 55.
+- Leases (0x463080), c = floor(cost^1.1), × (100 − Interest rates) / 100: buy 6c. Plans: 4c now, c^0.61 a turn for c / 5 + 1 turns;
+  2c + 50 now, c^0.6 + √(difficulty + 1) + 10 for 3√(c + 1) + 2 turns; c + 50 now, 1.5 c^0.8 + √(100 difficulty + 1) + 20 for c^0.55 + 1 turns.

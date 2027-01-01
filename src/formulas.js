@@ -47,11 +47,26 @@
   const GOVERNMENT_TAX = [0, 10, 20, 40];
   const economyBonus = (buildings, civ, government = 0) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) * (100 + GOVERNMENT_TAX[government]) / 10000 - 100;
 
+  const playerTax = difficulty => difficulty < 30 ? 1.3 : difficulty < 40 ? 1.2 : difficulty < 50 ? 1.1 : 1;
   // Tax of one of the player's planets in bc, before the game drops the decimals. difficulty: the save's value.
   function tax(population, taxRate, bonus, difficulty) {
-    const easy = difficulty < 30 ? 1.3 : difficulty < 40 ? 1.2 : difficulty < 50 ? 1.1 : 1;
-    return Math.floor(taxRate ** 0.9) * Math.sqrt(population) / 100 * (1 + bonus / 100) * easy;
+    return Math.floor(taxRate ** 0.9) * Math.sqrt(population) / 100 * (1 + bonus / 100) * playerTax(difficulty);
   }
+
+  // What a difficulty level gives the AI civilizations, as factors of a player's planet at Normal or above.
+  const aiTax = (level, turn) => {
+    let economy = (level > 50 && level <= 65 ? 100 : level + 20) + (level >= 120 ? Math.floor(turn / 50) : 0);
+    if (economy < 80) economy += 20;
+    const power = turn <= 32 ? 1.02 : turn <= 62 ? 1.04 : turn <= 102 ? 1.05 : turn <= 202 ? 1.08 : turn <= 452 ? 1.12 : turn <= 752 ? 1.14 : 1.16;
+    return economy ** power / 100 * (turn <= 10 ? economy / 100 : 1);
+  };
+  const aiIndustry = level => (level + 1) ** 1.1 / 100 * (level < 20 ? 0.5 : 1);
+  const aiResearch = level => aiIndustry(level) * (level > 80 ? (level * 1.2 / 80) ** 1.2 : 1);
+  const aiPoints = level => level > 95 ? 2 : 1;
+  const aiTreasury = level => level > 80 ? (level + 120) * 25 : 3000;
+  // Chances in %: that the AI finishes an eligible building at once, and that it considers a technology trade with another AI.
+  const aiRush = level => 100 * Math.max(0, level - 21) / level;
+  const aiTrade = level => 100 * Math.max(0, level - 25) / (level + 30);
 
   // The tile bonus kinds that multiply each output.
   const TILE_BONUS = { Industry: [3, 8, 10], Research: [1, 6, 9], Food: [2, 7], MoraleBonus: [4], PrestigeBonus: [5] };
@@ -235,7 +250,7 @@
     return { researched, at, left: at - researched, weapon: rise('weapon'), other: rise('other') };
   }
 
-  const api = { techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  const api = { playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

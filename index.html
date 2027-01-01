@@ -28,14 +28,20 @@ main { padding: 14px 16px 30px; }
 #leap { margin: 0 0 10px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
-#watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
-#watch.on { color: var(--green); border-color: var(--green); }
+#watch, #help { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+#watch.on, #help.on { color: var(--green); border-color: var(--green); }
 .goals button { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
 .goals button.on { color: var(--amber); border-color: var(--amber); }
 .goals button:disabled { color: var(--muted); cursor: help; }
 #rate { font: inherit; width: 64px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #rate::placeholder { color: var(--muted); opacity: 1; }
 #rate.on, select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
+#levelPage { max-width: 1250px; }
+#levels th { padding: 7px 8px; vertical-align: bottom; }
+#levels .mine td { background: var(--hit); }
+#levelPage li { margin: 4px 0; }
+@media (max-width: 1000px) { #levels { font-size: 12px; } #levels th, #levels td { padding: 5px 3px; } }
+@media (max-width: 640px) { #levels { font-size: 10px; } #levels th, #levels td { padding: 4px 1px; } #levels td:first-child { white-space: normal; } }
 h2 { font-size: 16px; margin: 22px 0 2px; }
 .text th { padding: 7px 10px; }
 .text th, .text td { text-align: left; vertical-align: top; }
@@ -74,10 +80,46 @@ tbody td:first-child { white-space: nowrap; }
   <span id="game" class="muted"></span>
   <span id="status" class="right muted" role="status"></span>
   <button id="watch" type="button" title="Pick the game's save folder. The newest save loads by itself, also the autosave of each turn. Needs Edge or Chrome.">Watch save folder…</button>
+  <button id="help" type="button" aria-pressed="false">Difficulty</button>
   <label class="file">Open save<input type="file" id="file" accept=".sav,.SAV"></label>
 </header>
 <section id="enemies" role="alert" hidden></section>
-<main>
+<main id="levelPage" hidden>
+  <h2>What the difficulty changes</h2>
+  <p class="muted">Twilight of the Arnor 2.21. 100% = the same as you at Normal. <span id="mine"></span></p>
+  <table id="levels"><thead><tr>
+    <th>Level</th><th>Your tax</th><th>AI tax,<br>turn 1–10</th><th>AI tax,<br>turn 11–32</th><th>AI tax,<br>turn 103–202</th><th>AI tax,<br>turn 453–752</th>
+    <th>AI industry</th><th>AI research</th><th>AI social and<br>military points</th><th>AI start<br>treasury</th><th>AI free<br>rush</th><th>AI–AI tech<br>trades</th>
+  </tr></thead><tbody></tbody></table>
+  <p class="muted">Free rush: the chance that the AI finishes an eligible building at once. It needs the money but doesn't pay.
+    Tech trades: the chance that an AI considers a trade with another AI.</p>
+  <h2>For you</h2>
+  <ul>
+    <li>Your tax is higher below Normal. This is your only bonus.</li>
+    <li>Two of the lease plans cost more per week on a higher level: the level adds about 6 bc and 63 bc at Beginner, 7 and 71 at Normal, 12 and 122 at Suicidal.</li>
+    <li>These don't change: your industry, research, approval, growth, influence and technology costs, and combat.</li>
+  </ul>
+  <h2>For the AI, at the start</h2>
+  <ul>
+    <li>Most races with Economics below 30 get more Economics, Morale and other abilities: the level ÷ 4 or ÷ 8, so 5 to 10% at Beginner and 18 to 37% at Suicidal.</li>
+    <li>From Painful: Research up to +19%, or Weapons and Defense up to +10%. Also one more trade route and +20 Range.</li>
+    <li>From Crippling: also Economics + (level − 80), Research, Influence, Weapons and Defense +10%, Logistics +3.</li>
+  </ul>
+  <h2>For the AI, in the game</h2>
+  <ul>
+    <li>From Beginner: it uses rally points for its fleets.</li>
+    <li>From Normal: more rules open for spending, planet projects and ship orders. More open at Challenging, Tough and Painful.</li>
+    <li>From Masochistic: ship hulls with 30% more space.</li>
+    <li>From Painful: it sometimes gains 1 point in a random ability.</li>
+  </ul>
+  <h2>How sure is this?</h2>
+  <ul>
+    <li>Read from the game's code. At Beginner the saves agree: the AI tax on all 157 planets of 12 saves, the AI industry on 140 of 151 planets. No save of another level was checked.</li>
+    <li>At Challenging the code keeps the standard AI economy, so the AI gets the same tax as at Tough.</li>
+    <li>With a separate Intelligence for each opponent, each AI uses its own level. Your column uses the average.</li>
+  </ul>
+</main>
+<main id="empire">
   <p id="error" role="alert"></p>
   <div id="drop">Drop a Twilight of the Arnor save here.<br><span class="muted">The file stays on your computer.</span></div>
   <section id="view" hidden>
@@ -474,7 +516,7 @@ tbody td:first-child { white-space: nowrap; }
       techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
   }
 
-  const api = { parse, ABILITY_NAMES, RELATIONS };
+  const api = { parse, DIFFICULTIES, ABILITY_NAMES, RELATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Save = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -528,11 +570,26 @@ tbody td:first-child { white-space: nowrap; }
   const GOVERNMENT_TAX = [0, 10, 20, 40];
   const economyBonus = (buildings, civ, government = 0) => (100 + Math.max(0, buildings)) * (100 + Math.max(1, civ)) * (100 + GOVERNMENT_TAX[government]) / 10000 - 100;
 
+  const playerTax = difficulty => difficulty < 30 ? 1.3 : difficulty < 40 ? 1.2 : difficulty < 50 ? 1.1 : 1;
   // Tax of one of the player's planets in bc, before the game drops the decimals. difficulty: the save's value.
   function tax(population, taxRate, bonus, difficulty) {
-    const easy = difficulty < 30 ? 1.3 : difficulty < 40 ? 1.2 : difficulty < 50 ? 1.1 : 1;
-    return Math.floor(taxRate ** 0.9) * Math.sqrt(population) / 100 * (1 + bonus / 100) * easy;
+    return Math.floor(taxRate ** 0.9) * Math.sqrt(population) / 100 * (1 + bonus / 100) * playerTax(difficulty);
   }
+
+  // What a difficulty level gives the AI civilizations, as factors of a player's planet at Normal or above.
+  const aiTax = (level, turn) => {
+    let economy = (level > 50 && level <= 65 ? 100 : level + 20) + (level >= 120 ? Math.floor(turn / 50) : 0);
+    if (economy < 80) economy += 20;
+    const power = turn <= 32 ? 1.02 : turn <= 62 ? 1.04 : turn <= 102 ? 1.05 : turn <= 202 ? 1.08 : turn <= 452 ? 1.12 : turn <= 752 ? 1.14 : 1.16;
+    return economy ** power / 100 * (turn <= 10 ? economy / 100 : 1);
+  };
+  const aiIndustry = level => (level + 1) ** 1.1 / 100 * (level < 20 ? 0.5 : 1);
+  const aiResearch = level => aiIndustry(level) * (level > 80 ? (level * 1.2 / 80) ** 1.2 : 1);
+  const aiPoints = level => level > 95 ? 2 : 1;
+  const aiTreasury = level => level > 80 ? (level + 120) * 25 : 3000;
+  // Chances in %: that the AI finishes an eligible building at once, and that it considers a technology trade with another AI.
+  const aiRush = level => 100 * Math.max(0, level - 21) / level;
+  const aiTrade = level => 100 * Math.max(0, level - 25) / (level + 30);
 
   // The tile bonus kinds that multiply each output.
   const TILE_BONUS = { Industry: [3, 8, 10], Research: [1, 6, 9], Food: [2, 7], MoraleBonus: [4], PrestigeBonus: [5] };
@@ -716,7 +773,7 @@ tbody td:first-child { white-space: nowrap; }
     return { researched, at, left: at - researched, weapon: rise('weapon'), other: rise('other') };
   }
 
-  const api = { techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  const api = { playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -899,6 +956,28 @@ function showLeap() {
   $('leap').replaceChildren('Next tech cost leap: ', el('b', `after ${leap.left} more researched technolog${leap.left === 1 ? 'y' : 'ies'}`, leap.left <= 3 ? 'amber' : ''),
     ` (${leap.researched} of ${leap.at}) · ${more('weapons', leap.weapon)} · ${more('others', leap.other)}`);
 }
+// The difficulty page: one row per level, the save's level in colour.
+function showLevels(mine) {
+  const pct = f => `${Math.round(f * 100)}%`, body = $('levels').tBodies[0];
+  body.replaceChildren();
+  for (const [key, name] of Object.entries(GC2Save.DIFFICULTIES)) {
+    const level = +key, row = el('tr', '', mine && mine.value === level ? 'mine' : '');
+    for (const text of [`${name} (${level})`, pct(GC2Formulas.playerTax(level)), ...[1, 11, 103, 453].map(t => pct(GC2Formulas.aiTax(level, t))),
+      pct(GC2Formulas.aiIndustry(level)), pct(GC2Formulas.aiResearch(level)), `× ${GC2Formulas.aiPoints(level)}`, `${GC2Formulas.aiTreasury(level).toLocaleString('en')} bc`,
+      pct(GC2Formulas.aiRush(level) / 100), pct(GC2Formulas.aiTrade(level) / 100)]) row.append(el('td', text));
+    body.append(row);
+  }
+  $('mine').textContent = mine ? `Your save: ${mine.level}.` : '';
+}
+// The address ends in #difficulty while the help page is open.
+function showPage() {
+  const help = location.hash === '#difficulty';
+  $('levelPage').hidden = !help;
+  $('empire').hidden = help;
+  $('help').className = help ? 'on' : '';
+  $('help').textContent = help ? 'Back to the empire' : 'Difficulty';
+  $('help').setAttribute('aria-pressed', help);
+}
 function load(buffer) {
   $('error').textContent = '';
   try {
@@ -907,6 +986,7 @@ function load(buffer) {
     render();
     alertEnemies();
     showLeap();
+    showLevels(save.difficulty);
     $('drop').hidden = true;
     $('view').hidden = false;
   } catch (e) {
@@ -971,6 +1051,10 @@ $('watch').onclick = async () => {
   }
   watch(dir);
 };
+$('help').onclick = () => { location.hash = location.hash === '#difficulty' ? '' : 'difficulty'; };
+addEventListener('hashchange', () => { showPage(); scrollTo(0, 0); });
+showLevels();
+showPage();
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files[0]); });

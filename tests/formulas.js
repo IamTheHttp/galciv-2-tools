@@ -1,7 +1,7 @@
 // node tests/formulas.js: checks docs/FORMULAS.md against the turn 1 saves in local-data/saves.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { parse } = require('../src/gc2save.js');
-const { bonusParts, growth, colonies, tax, economyBonus, approvalOf, whole, starbases } = require('../src/formulas.js');
+const { aiTax, aiIndustry, aiResearch, aiTreasury, playerTax, bonusParts, growth, colonies, tax, economyBonus, approvalOf, whole, starbases } = require('../src/formulas.js');
 const load = n => parse(fs.readFileSync(path.join(__dirname, '../local-data/saves', n)));
 
 for (const name of ['turn1.sav', 'turn1-tax50.sav', 'turn1-sliders.sav']) {
@@ -89,12 +89,12 @@ for (const r of colonies(quick, 0)) for (const [wanted, rate] of [[50, r.taxFor5
 }
 for (const r of colonies(quick, 0)) assert(Math.abs(r.baseMorale + r.addedMorale - r.taxPenalty - r.exactApproval) < 1e-9);
 assert.deepStrictEqual(colonies(quick, 0).map(r => r.addedMorale.toFixed(1)), ['28.2', '15.0']);
-// Mining bases: Mars gets 3 × 4 of 5. An AI civ makes 58.9% of its buildings' industry, and all of the mining: 10/10 planets.
+// Mining bases: Mars gets 3 × 4 of 5. An AI civ makes a part of its buildings' industry, and all of the mining: 10/10 planets.
 const latest = load('auto-9372.sav');
 assert.deepStrictEqual(colonies(latest, 0).map(r => [r.name, r.industry, r.mining.map(b => b.industry)]), [['Earth', 40, []], ['Mars', 24, [4, 4, 4]], ['Novaria I', 12, []]]);
 for (let k = 1; k < 6; k++) for (const r of colonies(latest, k)) {
   const sent = r.mining.reduce((a, b) => a + b.industry, 0), c = latest.colonies.find(x => latest.planets.find(p => p.id === x.planet).name === r.name);
-  assert.strictEqual(Math.trunc((r.industry - sent) * 0.589 + sent), c.production, r.name + ' industry');
+  assert.strictEqual(Math.trunc((r.industry - sent) * aiIndustry(latest.difficulty.value) + sent), c.production, r.name + ' industry');
 }
 assert.deepStrictEqual(bonusParts(latest, 0, 4), { technology: 0, resource: 'Happy Gas', count: 1, resources: 5, rest: 0 });
 assert.deepStrictEqual(bonusParts(latest, 0, 0), { technology: 0, resource: 'Black Platinum', count: 0, resources: 0, rest: 10 });
@@ -167,4 +167,22 @@ assert.deepStrictEqual(quick.planets.filter(p => ['Earth', 'Mars', 'Altaria'].in
   changed.writeInt32LE(2, r + 4 + changed.readUInt32LE(r) - 24);
   assert.strictEqual(planetOf(changed).quality, 8);
 }
+// The tax of every AI planet fits the level's factor for the save's turn.
+let aiTaxed = 0;
+for (const [f, turn] of [['turn1-tax50', 1], ['mars', 1], ['auto-8943', 11], ['auto-9372', 11], ['newgame', 11], ['auto-new', 33], ['econ', 33], ['influence', 33], ['econ2', 63], ['new3-1', 63], ['cap', 103], ['republic', 103]]) {
+  const x = load(f + '.sav');
+  x.civs.forEach((civ, k) => {
+    if (!k || !x.colonies.some(c => c.owner === k)) return;
+    for (const r of colonies(x, k)) {
+      const c = x.colonies.find(y => x.planets.find(p => p.id === y.planet).name === r.name), got = Math.floor(tax(c.population, civ.taxRate, r.economy, 50) * aiTax(x.difficulty.value, turn));
+      assert.strictEqual(got, c.taxRevenue, `${f} ${civ.name} ${r.name} tax`);
+      aiTaxed++;
+    }
+  });
+}
+console.log(`AI tax matches on ${aiTaxed} planets`);
+const percents = (f, ...more) => [15, 40, 50, 80, 150].map(l => Math.round(100 * f(l, ...more)));
+assert.deepStrictEqual([percents(playerTax), percents(aiTax, 1), percents(aiIndustry), percents(aiResearch)],
+  [[130, 110, 100, 100, 100], [33, 70, 89, 110, 320], [11, 59, 76, 126, 249], [11, 59, 76, 126, 660]]);
+assert.deepStrictEqual([40, 80, 85, 150].map(aiTreasury), [3000, 3000, 5125, 6750]);
 console.log('all formula checks pass');

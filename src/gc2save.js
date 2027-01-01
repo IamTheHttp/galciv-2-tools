@@ -374,7 +374,7 @@
       techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
   }
 
-  const api = { parse, ABILITY_NAMES, RELATIONS };
+  const api = { parse, DIFFICULTIES, ABILITY_NAMES, RELATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Save = api;
 })(typeof self !== 'undefined' ? self : this);
