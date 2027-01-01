@@ -43,3 +43,9 @@ for (const b of late.starbases.filter(x => x.owner === 0 && x.type === 2)) {
   const sum = b.modules.reduce((a, m) => a + late.starbaseModules[m].value, 0);
   assert(Math.abs(latePoints[k] - sum * (1 + late.civs[0].abilities[9] / 100)) < 0.1, b.name);
 }
+// A planet's base influence: the colonies that the map knew last turn have the page's points, within 1.5.
+const athena = require('../src/formulas.js').colonies(late, 0);
+for (const r of athena) {
+  const p = late.planets.find(x => x.name === r.name), k = lateSources.findIndex(x => x.tileX === Math.floor(p.x / 100) && x.tileY === Math.floor(p.y / 100));
+  assert(Math.abs(latePoints[k] - r.totalInfluence) < 1.5, r.name);
+}

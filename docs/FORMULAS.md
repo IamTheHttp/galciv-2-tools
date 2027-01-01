@@ -135,7 +135,7 @@ Points (exe 0x527B40):
     civ  = (10 x the civilization's total)^0.3, the same for each of its planets
     points = own + civ
 
-- base: 25 on all 6 capitals, 0 on other colonies. Building %: `PrestigeBonus` (capital 50, Political Capital 100), times the tile's
+- base: a field of the planet (0x527B49): 25 on every capital, 0 on most colonies, 14 on Athena III. Building %: `PrestigeBonus` (capital 50, Political Capital 100), times the tile's
   multiplier on a kind 5 tile. Earth on `influence.sav`: 31.02 x (1 + (50 + 100 x 2 + 10) / 100) = 111.7.
 - The total (0x462B90) adds each planet's points, cut to a whole number, plus the ability % of them once more. While it adds
   up, a planet's civ part uses the running total. The factor 10 grows by a value from 0x463CE0 (not identified; 0 for you).

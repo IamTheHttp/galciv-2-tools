@@ -80,9 +80,9 @@
   }
 
   // One row per colony of a civilization. approval: a lower limit to try; taxRate: a rate to try.
-  // Influence (exe 0x527B40, 0x462B90): a capital starts with 25. Each planet also gets the civilization's part, from the
+  // Influence (exe 0x527B40, 0x462B90): a planet has its own base, 25 on a capital. Each planet also gets the civilization's part, from the
   // total of all its planets, added up in planet order.
-  const baseInfluence = (population, capital) => (capital ? 25 : 0) + (Math.floor(population / 1000) + 1) ** 0.7;
+  const baseInfluence = (population, own) => own + (Math.floor(population / 1000) + 1) ** 0.7;
   function civInfluence(own, ability) {
     let total = 0;
     for (const points of own) {
@@ -127,8 +127,8 @@
       const paidSocial = building ? socialPoints : 0, paidShip = c.spending - upkeep - c.researchSpending - paidSocial;
       const moved = !building && paidShip > 0 && paidShip === socialPoints + militaryPoints ? socialPoints : 0, paidMilitary = paidShip - moved;
       const socialBonus = civ.abilities[6] + planet.productionBonus, militaryBonus = civ.abilities[7] + planet.productionBonus;
-      const influence = baseInfluence(c.population, planet.improvements.CapitalCity);
-      return { id: planet.id, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
+      const influence = baseInfluence(c.population, planet.ownInfluence);
+      return { id: planet.id, ownInfluence: planet.ownInfluence, baseInfluence: influence, influence: influence * (1 + (sum('PrestigeBonus') + civInfluenceBonus) / 100), influenceParts,
         name: planet.name, quality: planet.quality, baseQuality: planet.baseQuality, terraformed: planet.terraformed, population: c.population, max, stop: growthStop(planet.quality), 
         industry: Math.trunc(madeIndustry(baseIndustry, industryBonus) + sent), baseIndustry, industryBonus, mining,
         gameIndustry: c.production, usedIndustry: Math.trunc((madeIndustry(baseIndustry, industryBonus) + sent) * civ.capacity / 100),

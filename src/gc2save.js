@@ -258,13 +258,14 @@
 
     const planets = planetSection.list.map(r => {
       const name = str(r.start + 4), e = name.end;
-      const copy = str(str(e + 236).end), baseQuality = i32(copy.end + 12), qualityBonus = i32(copy.end + 324);
+      const copy = str(str(e + 236).end), baseQuality = i32(copy.end + 12), ownInfluence = i32(copy.end + 16), qualityBonus = i32(copy.end + 324);
       check(baseQuality >= 0 && baseQuality <= 100, `${name.value}: the planet quality is out of range`);
       check(i32(copy.end + 20) === 144 && i32(copy.end + 168) === 144 && Math.abs(qualityBonus) <= 1000, `${name.value}: the planet quality bonus is out of range`);
+      check(ownInfluence >= 0 && ownInfluence <= 200, `${name.value}: the planet's influence is out of range`);
       const productionBonus = i32(copy.end + 332), researchBonus = i32(copy.end + 348);
       check(Math.abs(productionBonus) <= 1000 && Math.abs(researchBonus) <= 1000, `${name.value}: a planet bonus is out of range`);
       const owned = i32(e + 4) >= 0, special = owned ? built(r, name.value) : {};
-      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality: baseQuality, baseQuality, qualityBonus, productionBonus, researchBonus, terraformed: 0, improvements: special,
+      return { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), quality: baseQuality, baseQuality, ownInfluence, qualityBonus, productionBonus, researchBonus, terraformed: 0, improvements: special,
         tiles: owned ? tiles(r, name.value, special) : [] };
     });
     const stars = starSection.list.map(r => ({ name: str(r.start + 4).value }));

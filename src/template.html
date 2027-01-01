@@ -129,7 +129,7 @@ const COLUMNS = [
   { key: 'baseGrowth', group: 'Raw', label: 'Growth', text: r => isFull(r) ? '–' : signed(r.baseGrowth),
     title: r => `Per turn, before the bonuses: from planet quality, approval and population.\n${signed(r.averageBase).slice(0, -1)} M with average luck. A planet gets at most 75 M, × 1.25 from 76% approval, × 2 at 100%.` },
   { key: 'baseInfluence', group: 'Raw', label: 'Influence', text: r => r.baseInfluence.toFixed(1),
-    title: r => `${r.baseInfluence > 25 ? 'Capital 25 + p' : 'P'}opulation ${(r.baseInfluence % 25).toFixed(1)}.\nA +10% building adds ${(r.baseInfluence / 10).toFixed(1)}.` },
+    title: r => `${r.ownInfluence ? `Planet ${r.ownInfluence} + p` : 'P'}opulation ${(r.baseInfluence - r.ownInfluence).toFixed(1)}.\nA +10% building adds ${(r.baseInfluence / 10).toFixed(1)}.` },
   { key: 'industryBonus', group: 'Bonuses', label: 'Industry', text: r => signed(r.industryBonus),
     title: r => [...r.built.filter(b => b.industryBonus).map(b => `${b.name}: ${signed(b.industryBonus)}`), 'It raises the buildings, not the asteroid mining.'].join('\n') },
   { key: 'socialBonus', group: 'Bonuses', label: 'Social', text: r => signed(r.socialBonus), title: () => 'On the social points you spend. Starbases near the planet are not included.' },
