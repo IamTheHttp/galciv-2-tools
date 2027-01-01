@@ -154,6 +154,27 @@ Map (0x745320), with d in tiles:
   updated, so a save can hold the civ part of the turn before.
 - Planet screen (0.05): foreign / native influence on the planet's tile (0x46B450). It uses the strongest other civilization.
 
+## Ship combat
+From the exe; not checked against a battle. Fleets: 0x495210. One attacking ship: 0x706F20.
+
+- Attack per type = weapons x (1 + weapons ability %), x 1.25 + 1 in orbit (0x70CDA0). Defense per type = modules x (1 + defense
+  ability % + planetary defense % in orbit) (0x70D0E0). Hit points = hull and modules x (1 + 5% per level) x (1 + hit points ability %),
+  x 2 in orbit of a planet with the Omega Defense System (0x70D6A0).
+- Military starbases add points for each type, only to ships with at least 1 attack (0x703FC0) or 1 defense (0x704220).
+- Targets: armed ships from the highest attack / (defense + hit points) to the lowest, then ships without weapons (0x70DEE0).
+- A round: all ships of the attacker fire, then all ships of the defender, also those destroyed in this round. An attacker with
+  super ability 3 (name not identified) removes the destroyed ships first, in round 1.
+- Each weapon fires alone: a random whole number from attack x luck % to attack. The first weapon of each type also gets the ship's bonus.
+- The defense rolls 0..matching + sqrt(0..the other two together). Damage = attack roll - defense roll, at least 0.
+- Each shot takes its attack roll from the matching defense, or from the larger other one when it is 0. It is full again in the next round.
+- The next weapon goes to the next target when one is destroyed.
+- The end: one side is gone. If both are, the ship with the most maximum hit points stays with 1. Fleets stop after 300 rounds.
+- Module bonuses in %: always, in your own territory, for the fleet, and for the fleet in round 1 (0x703630, 0x703930).
+
+## Enemy ships near you (page)
+A ship at war with you, in space, on a tile your sensors reach, and in your territory or within 5 tiles of your planets and starbases.
+The 5 is this page's choice. Territory comes from the map rule above, with the points solved from the stored totals.
+
 ## Capital (`CapitalCity`)
 Industry 24, Research 24, Food 8, and in %: economy 25, influence 50, morale 35, food 50, planetary defense 50.
 
@@ -172,7 +193,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 12 | Revolt | M: the number in parentheses is foreign influence / native influence; at 4 the colony can rebel each turn. The chance is unknown |
 | 13 | Social and military production | M: 1 bc per point, no cost with an empty queue. How the bonuses apply is unknown |
 | 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |
-| 15 | Ship combat | M: attack roll − defense roll per weapon type; the wrong defense counts as its square root. Sources disagree on the roll range |
 | 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: × 4, × 2 + 50 and + 50 instead of × 6, details unknown |
 | 19 | Ship upgrade cost | none |
 | 20 | Diplomatic relations and trade values | none |

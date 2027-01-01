@@ -22,6 +22,9 @@ main { padding: 14px 16px 30px; }
 .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 #error { color: var(--red); font-weight: 600; }
 #error:empty { display: none; }
+#enemies { position: sticky; top: 0; z-index: 5; background: #b3140c; color: #fff; border-bottom: 4px solid #ffd24a; padding: 12px 16px; }
+#enemies strong { display: block; font-size: 24px; line-height: 1.25; }
+#enemies ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
@@ -72,6 +75,7 @@ tbody td:first-child { white-space: nowrap; }
   <button id="watch" type="button" title="Pick the game's save folder. The newest save loads by itself, also the autosave of each turn. Needs Edge or Chrome.">Watch save folder…</button>
   <label class="file">Open save<input type="file" id="file" accept=".sav,.SAV"></label>
 </header>
+<section id="enemies" role="alert" hidden></section>
 <main>
   <p id="error" role="alert"></p>
   <div id="drop">Drop a Twilight of the Arnor save here.<br><span class="muted">The file stays on your computer.</span></div>
@@ -252,12 +256,26 @@ function render() {
     baseInfluence: sum('baseInfluence').toFixed(1), totalInfluence: sum('totalInfluence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
+const TITLE = document.title;
+function alertEnemies() {
+  const groups = save ? GC2Formulas.enemyShips(save) : [], count = groups.reduce((a, g) => a + g.ships.length, 0), ul = document.createElement('ul');
+  const text = `${count} enemy ship${count === 1 ? '' : 's'} ${groups.every(g => g.inside) ? 'in' : 'in or near'} your territory`;
+  ul.append(...groups.map(g => {
+    const tiles = Math.round(g.distance), li = el('li', '');
+    li.append(el('b', tiles ? `${tiles} tile${tiles === 1 ? '' : 's'} from ${g.place}` : `At ${g.place}`), ` · ${g.civ}: ${g.ships.join(', ')}`);
+    return li;
+  }));
+  $('enemies').replaceChildren(el('strong', '⚠ ' + text), ul);
+  $('enemies').hidden = !count;
+  document.title = count ? `⚠ ${text}` : TITLE;
+}
 function load(buffer) {
   $('error').textContent = '';
   try {
     save = GC2Save.parse(buffer);
     $('game').textContent = `${save.civs[0].name} · ${save.civs[0].government} · ${save.year} · ${save.difficulty.level}`;
     render();
+    alertEnemies();
     $('drop').hidden = true;
     $('view').hidden = false;
   } catch (e) {

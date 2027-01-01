@@ -22,6 +22,9 @@ main { padding: 14px 16px 30px; }
 .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 #error { color: var(--red); font-weight: 600; }
 #error:empty { display: none; }
+#enemies { position: sticky; top: 0; z-index: 5; background: #b3140c; color: #fff; border-bottom: 4px solid #ffd24a; padding: 12px 16px; }
+#enemies strong { display: block; font-size: 24px; line-height: 1.25; }
+#enemies ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
@@ -72,6 +75,7 @@ tbody td:first-child { white-space: nowrap; }
   <button id="watch" type="button" title="Pick the game's save folder. The newest save loads by itself, also the autosave of each turn. Needs Edge or Chrome.">Watch save folder…</button>
   <label class="file">Open save<input type="file" id="file" accept=".sav,.SAV"></label>
 </header>
+<section id="enemies" role="alert" hidden></section>
 <main>
   <p id="error" role="alert"></p>
   <div id="drop">Drop a Twilight of the Arnor save here.<br><span class="muted">The file stays on your computer.</span></div>
@@ -97,6 +101,9 @@ tbody td:first-child { white-space: nowrap; }
   'use strict';
 
   const VERSION = 'v2.21 Twilight of the Arnor';
+  // The level of a relation is its place in this list (exe 0x46CF30, the names at 0x833B1C).
+  const RELATIONS = ['Unknown', 'At War', 'Hostile', 'Unfriendly', 'Cool', 'Neutral', 'Warm', 'Friendly', 'Close', 'Ally'];
+  const PIRATES = 26;
   const GOVERNMENTS = ['Imperial', 'Republic', 'Democracy', 'Federation'];
   const PARTIES = ['Industrialist', 'Universalists', 'Federalists', 'Populists', 'WarParty', 'Pacifists', 'Technologists', 'Mercantile'];
   // Difficulty value -> level, from galciv.fandom.com/wiki/Difficulty_level. Only 40 is matched with a game.
@@ -266,6 +273,25 @@ tbody td:first-child { white-space: nowrap; }
         influenceMap.push({ owner, tileX: u16(o), tileY: u16(o + 2), value: f32(o + 4), radius: f32(o + 8) });
       }
     }
+    // Fog of war: two map sizes, the sector size, 1 = everything is visible, your sensors (tile and radius), then per sector its size in
+    // bytes (0 = nothing explored), a count, and per explored tile: x, y, how many of your sensors reach it.
+    const fogAt = find('FOW Map', game), fogEnd = fogAt + 24 + u32(fogAt + 20), sensors = [], visible = new Set(), allVisible = u32(fogAt + 36) !== 0;
+    if (!allVisible) {
+      let o = fogAt + 44;
+      for (let n = u32(fogAt + 40); n > 0; n--, o += 12) { check(o + 12 <= fogEnd, 'The fog map passes its end'); sensors.push({ x: i32(o), y: i32(o + 4), radius: f32(o + 8) }); }
+      while (o < fogEnd) {
+        const size = u32(o), count = size ? u32(o + 4) : 0;
+        check(!size || size === 4 + 12 * count, 'A sector of the fog map has an unexpected size');
+        o += size ? 8 : 4;
+        check(o + 12 * count <= fogEnd, 'The fog map passes its end');
+        for (let k = 0; k < count; k++, o += 12) {
+          const x = i32(o), y = i32(o + 4), seenBy = i32(o + 8);
+          check(seenBy === sensors.filter(q => Math.hypot(q.x - x, q.y - y) <= q.radius).length, `The fog map doesn't fit your sensors at ${x}, ${y}`);
+          if (seenBy) visible.add(x + ',' + y);
+        }
+      }
+      check(o === fogEnd, 'The fog map does not end at its size');
+    }
     const planetSection = records('Planets', game, 'Stars');
     const starSection = records('Stars', planetSection.end, 'Anomalies');
     const civSection = records('Civs', starSection.end, 'Colonies');
@@ -368,10 +394,13 @@ tbody td:first-child { white-space: nowrap; }
       check(PARTIES.includes(partyName), `${text[0]}: "${partyName}" is not a political party`);
       const sliders = i32(party - 88) + i32(party - 84) + i32(party - 80);
       check(sliders >= 97 && sliders <= 100, `${text[0]}: the spending sliders add up to ${sliders}`);
+      const number = i32(r.start), relations = Array.from({ length: 36 }, (_, k) => i32(money + 20032 + 4 * k));
+      check(number === id || number === PIRATES, `${text[0]} has the number ${number}`);
+      check(relations.every(v => v >= 0 && v < RELATIONS.length), `${text[0]}: a relation is out of range`);
       const government = GOVERNMENTS[i32(party - 12)];
       check(government, `${text[0]}: government ${i32(party - 12)} is out of range`);
       return {
-        id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
+        id, number, relations, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
         race: race.value, traits: traits.value, researchAdvantage: advantage.value,
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
@@ -410,9 +439,15 @@ tbody td:first-child { white-space: nowrap; }
     });
     check(techTrees.length === civs.length, `${techTrees.length} technology trees for ${civs.length} civilizations`);
     civs.forEach((c, k) => check(techTrees[k].label.endsWith('_' + c.name), `${techTrees[k].label} is not the tree of ${c.name}`));
-    const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
+    const ships = shipSection.list.map(r => {
+      const name = str(r.start + 4), e = name.end;
+      const ship = { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), docked: i32(e + 288) >= 0, starbase: false };
+      check(civs.some(c => c.number === ship.owner), `${ship.name} has an unknown owner`);
+      check(!ship.docked || planets.some(p => p.x === ship.x && p.y === ship.y && p.owner === ship.owner), `${ship.name} is docked, but not at a planet of its owner`);
+      return ship;
+    });
     // A starbase is a ship record with a list of its modules: count, size in bytes, one int per module; the starbase's type follows.
-    const starbases = shipSection.list.flatMap(r => {
+    const starbases = shipSection.list.flatMap((r, number) => {
       const name = str(r.start + 4), e = name.end, n = starbaseModules.length, lists = [];
       for (let o = e; o + 12 + 4 * n <= r.start + r.size; o++) if (view.getUint32(o, true) === n && view.getUint32(o + 4, true) === 4 * n) lists.push(o);
       if (!lists.length) return [];
@@ -420,6 +455,7 @@ tbody td:first-child { white-space: nowrap; }
       const o = lists[0], counts = starbaseModules.map((m, k) => i32(o + 8 + 4 * k));
       const base = { name: name.value, owner: i32(e + 4), type: i32(o + 8 + 4 * n), modules: counts.flatMap((c, k) => c ? [k] : []) };
       check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 4 && civs[base.owner], `${name.value} is out of range`);
+      ships[number].starbase = true;
       return [base];
     });
 
@@ -428,11 +464,11 @@ tbody td:first-child { white-space: nowrap; }
     const difficultyValue = i32(game + 0x74);
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
-    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements,
+    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, sensors, visible, allVisible, planets, stars, civs, colonies, ships, improvements,
       techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
   }
 
-  const api = { parse, ABILITY_NAMES };
+  const api = { parse, ABILITY_NAMES, RELATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Save = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -612,7 +648,54 @@ tbody td:first-child { white-space: nowrap; }
     return [...own, ...fresh];
   }
 
-  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  // The influence of one source at a distance, for 1 point.
+  const reach = (source, x, y) => {
+    const left = 1 - ((source.tileX - x) ** 2 + (source.tileY - y) ** 2) / source.radius ** 2;
+    return left > 0 ? 4 * left * left : 0;
+  };
+  // The save holds a civilization's total influence at each of its sources. This solves the points of each source from those totals.
+  function influencePoints(sources) {
+    const n = sources.length, m = sources.map(a => [...sources.map(b => reach(b, a.tileX, a.tileY)), a.value]), points = Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
+      for (let k = i + 1; k < n; k++) if (Math.abs(m[k][i]) > Math.abs(m[i][i])) [m[i], m[k]] = [m[k], m[i]];
+      if (Math.abs(m[i][i]) < 1e-6) throw new Error('Two influence sources can\'t be told apart');
+      for (let k = i + 1; k < n; k++) for (let j = n, f = m[k][i] / m[i][i]; j >= i; j--) m[k][j] -= f * m[i][j];
+    }
+    for (let i = n - 1; i >= 0; i--) points[i] = (m[i][n] - points.reduce((a, p, j) => j > i ? a + p * m[i][j] : a, 0)) / m[i][i];
+    return points;
+  }
+  // The number of the civilization that owns a tile, or -1.
+  function territory(save) {
+    const owners = [...new Set(save.influenceMap.map(s => s.owner))].map(owner => {
+      const sources = save.influenceMap.filter(s => s.owner === owner);
+      return { owner, sources, points: influencePoints(sources) };
+    });
+    return (x, y) => owners.reduce((best, c) => {
+      const value = c.sources.reduce((a, s, k) => a + c.points[k] * reach(s, x, y), 0);
+      return value > best.value ? { owner: c.owner, value } : best;
+    }, { owner: -1, value: 0.03 }).owner;
+  }
+  const tileOf = o => [Math.floor(o.x / 100), Math.floor(o.y / 100)];
+  // Ships at war with you that your sensors see in your territory or close to your planets and starbases, by tile, the nearest first.
+  const CLOSE = 5;
+  function enemyShips(save) {
+    const you = save.civs[0], enemies = save.civs.filter(c => you.relations[c.number] === 1), groups = new Map();
+    const ships = save.ships.filter(s => !s.docked && !s.starbase && enemies.some(c => c.number === s.owner) && (save.allVisible || save.visible.has(tileOf(s).join())));
+    if (!ships.length) return [];
+    const ownerAt = territory(save), places = [...save.planets, ...save.ships.filter(s => s.starbase)].filter(p => p.owner === 0);
+    for (const s of ships) {
+      const [x, y] = tileOf(s), key = [s.owner, x, y].join();
+      if (!groups.has(key)) {
+        const near = places.map(p => ({ name: p.name, distance: Math.hypot(tileOf(p)[0] - x, tileOf(p)[1] - y) })).sort((a, b) => a.distance - b.distance)[0];
+        if (ownerAt(x, y) !== 0 && !(near && near.distance <= CLOSE)) continue;
+        groups.set(key, { civ: enemies.find(c => c.number === s.owner).name, x, y, inside: ownerAt(x, y) === 0, place: near ? near.name : 'you', distance: near ? near.distance : Infinity, ships: [] });
+      }
+      groups.get(key).ships.push(s.name);
+    }
+    return [...groups.values()].sort((a, b) => a.distance - b.distance);
+  }
+
+  const api = { enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -775,12 +858,26 @@ function render() {
     baseInfluence: sum('baseInfluence').toFixed(1), totalInfluence: sum('totalInfluence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
+const TITLE = document.title;
+function alertEnemies() {
+  const groups = save ? GC2Formulas.enemyShips(save) : [], count = groups.reduce((a, g) => a + g.ships.length, 0), ul = document.createElement('ul');
+  const text = `${count} enemy ship${count === 1 ? '' : 's'} ${groups.every(g => g.inside) ? 'in' : 'in or near'} your territory`;
+  ul.append(...groups.map(g => {
+    const tiles = Math.round(g.distance), li = el('li', '');
+    li.append(el('b', tiles ? `${tiles} tile${tiles === 1 ? '' : 's'} from ${g.place}` : `At ${g.place}`), ` · ${g.civ}: ${g.ships.join(', ')}`);
+    return li;
+  }));
+  $('enemies').replaceChildren(el('strong', '⚠ ' + text), ul);
+  $('enemies').hidden = !count;
+  document.title = count ? `⚠ ${text}` : TITLE;
+}
 function load(buffer) {
   $('error').textContent = '';
   try {
     save = GC2Save.parse(buffer);
     $('game').textContent = `${save.civs[0].name} · ${save.civs[0].government} · ${save.year} · ${save.difficulty.level}`;
     render();
+    alertEnemies();
     $('drop').hidden = true;
     $('view').hidden = false;
   } catch (e) {

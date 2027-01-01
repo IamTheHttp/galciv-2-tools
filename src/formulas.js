@@ -173,7 +173,54 @@
     return [...own, ...fresh];
   }
 
-  const api = { mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  // The influence of one source at a distance, for 1 point.
+  const reach = (source, x, y) => {
+    const left = 1 - ((source.tileX - x) ** 2 + (source.tileY - y) ** 2) / source.radius ** 2;
+    return left > 0 ? 4 * left * left : 0;
+  };
+  // The save holds a civilization's total influence at each of its sources. This solves the points of each source from those totals.
+  function influencePoints(sources) {
+    const n = sources.length, m = sources.map(a => [...sources.map(b => reach(b, a.tileX, a.tileY)), a.value]), points = Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
+      for (let k = i + 1; k < n; k++) if (Math.abs(m[k][i]) > Math.abs(m[i][i])) [m[i], m[k]] = [m[k], m[i]];
+      if (Math.abs(m[i][i]) < 1e-6) throw new Error('Two influence sources can\'t be told apart');
+      for (let k = i + 1; k < n; k++) for (let j = n, f = m[k][i] / m[i][i]; j >= i; j--) m[k][j] -= f * m[i][j];
+    }
+    for (let i = n - 1; i >= 0; i--) points[i] = (m[i][n] - points.reduce((a, p, j) => j > i ? a + p * m[i][j] : a, 0)) / m[i][i];
+    return points;
+  }
+  // The number of the civilization that owns a tile, or -1.
+  function territory(save) {
+    const owners = [...new Set(save.influenceMap.map(s => s.owner))].map(owner => {
+      const sources = save.influenceMap.filter(s => s.owner === owner);
+      return { owner, sources, points: influencePoints(sources) };
+    });
+    return (x, y) => owners.reduce((best, c) => {
+      const value = c.sources.reduce((a, s, k) => a + c.points[k] * reach(s, x, y), 0);
+      return value > best.value ? { owner: c.owner, value } : best;
+    }, { owner: -1, value: 0.03 }).owner;
+  }
+  const tileOf = o => [Math.floor(o.x / 100), Math.floor(o.y / 100)];
+  // Ships at war with you that your sensors see in your territory or close to your planets and starbases, by tile, the nearest first.
+  const CLOSE = 5;
+  function enemyShips(save) {
+    const you = save.civs[0], enemies = save.civs.filter(c => you.relations[c.number] === 1), groups = new Map();
+    const ships = save.ships.filter(s => !s.docked && !s.starbase && enemies.some(c => c.number === s.owner) && (save.allVisible || save.visible.has(tileOf(s).join())));
+    if (!ships.length) return [];
+    const ownerAt = territory(save), places = [...save.planets, ...save.ships.filter(s => s.starbase)].filter(p => p.owner === 0);
+    for (const s of ships) {
+      const [x, y] = tileOf(s), key = [s.owner, x, y].join();
+      if (!groups.has(key)) {
+        const near = places.map(p => ({ name: p.name, distance: Math.hypot(tileOf(p)[0] - x, tileOf(p)[1] - y) })).sort((a, b) => a.distance - b.distance)[0];
+        if (ownerAt(x, y) !== 0 && !(near && near.distance <= CLOSE)) continue;
+        groups.set(key, { civ: enemies.find(c => c.number === s.owner).name, x, y, inside: ownerAt(x, y) === 0, place: near ? near.name : 'you', distance: near ? near.distance : Infinity, ships: [] });
+      }
+      groups.get(key).ships.push(s.name);
+    }
+    return [...groups.values()].sort((a, b) => a.distance - b.distance);
+  }
+
+  const api = { enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

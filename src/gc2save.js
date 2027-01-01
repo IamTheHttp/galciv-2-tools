@@ -3,6 +3,9 @@
   'use strict';
 
   const VERSION = 'v2.21 Twilight of the Arnor';
+  // The level of a relation is its place in this list (exe 0x46CF30, the names at 0x833B1C).
+  const RELATIONS = ['Unknown', 'At War', 'Hostile', 'Unfriendly', 'Cool', 'Neutral', 'Warm', 'Friendly', 'Close', 'Ally'];
+  const PIRATES = 26;
   const GOVERNMENTS = ['Imperial', 'Republic', 'Democracy', 'Federation'];
   const PARTIES = ['Industrialist', 'Universalists', 'Federalists', 'Populists', 'WarParty', 'Pacifists', 'Technologists', 'Mercantile'];
   // Difficulty value -> level, from galciv.fandom.com/wiki/Difficulty_level. Only 40 is matched with a game.
@@ -172,6 +175,25 @@
         influenceMap.push({ owner, tileX: u16(o), tileY: u16(o + 2), value: f32(o + 4), radius: f32(o + 8) });
       }
     }
+    // Fog of war: two map sizes, the sector size, 1 = everything is visible, your sensors (tile and radius), then per sector its size in
+    // bytes (0 = nothing explored), a count, and per explored tile: x, y, how many of your sensors reach it.
+    const fogAt = find('FOW Map', game), fogEnd = fogAt + 24 + u32(fogAt + 20), sensors = [], visible = new Set(), allVisible = u32(fogAt + 36) !== 0;
+    if (!allVisible) {
+      let o = fogAt + 44;
+      for (let n = u32(fogAt + 40); n > 0; n--, o += 12) { check(o + 12 <= fogEnd, 'The fog map passes its end'); sensors.push({ x: i32(o), y: i32(o + 4), radius: f32(o + 8) }); }
+      while (o < fogEnd) {
+        const size = u32(o), count = size ? u32(o + 4) : 0;
+        check(!size || size === 4 + 12 * count, 'A sector of the fog map has an unexpected size');
+        o += size ? 8 : 4;
+        check(o + 12 * count <= fogEnd, 'The fog map passes its end');
+        for (let k = 0; k < count; k++, o += 12) {
+          const x = i32(o), y = i32(o + 4), seenBy = i32(o + 8);
+          check(seenBy === sensors.filter(q => Math.hypot(q.x - x, q.y - y) <= q.radius).length, `The fog map doesn't fit your sensors at ${x}, ${y}`);
+          if (seenBy) visible.add(x + ',' + y);
+        }
+      }
+      check(o === fogEnd, 'The fog map does not end at its size');
+    }
     const planetSection = records('Planets', game, 'Stars');
     const starSection = records('Stars', planetSection.end, 'Anomalies');
     const civSection = records('Civs', starSection.end, 'Colonies');
@@ -274,10 +296,13 @@
       check(PARTIES.includes(partyName), `${text[0]}: "${partyName}" is not a political party`);
       const sliders = i32(party - 88) + i32(party - 84) + i32(party - 80);
       check(sliders >= 97 && sliders <= 100, `${text[0]}: the spending sliders add up to ${sliders}`);
+      const number = i32(r.start), relations = Array.from({ length: 36 }, (_, k) => i32(money + 20032 + 4 * k));
+      check(number === id || number === PIRATES, `${text[0]} has the number ${number}`);
+      check(relations.every(v => v >= 0 && v < RELATIONS.length), `${text[0]}: a relation is out of range`);
       const government = GOVERNMENTS[i32(party - 12)];
       check(government, `${text[0]}: government ${i32(party - 12)} is out of range`);
       return {
-        id, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
+        id, number, relations, name: text[0], shortName: text[1], leader: text[2], homePlanet: text[3], homeStar: text[4],
         race: race.value, traits: traits.value, researchAdvantage: advantage.value,
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
@@ -316,9 +341,15 @@
     });
     check(techTrees.length === civs.length, `${techTrees.length} technology trees for ${civs.length} civilizations`);
     civs.forEach((c, k) => check(techTrees[k].label.endsWith('_' + c.name), `${techTrees[k].label} is not the tree of ${c.name}`));
-    const ships = shipSection.list.map(r => ({ name: str(r.start + 4).value }));
+    const ships = shipSection.list.map(r => {
+      const name = str(r.start + 4), e = name.end;
+      const ship = { name: name.value, id: i32(e), owner: i32(e + 4), x: f32(e + 28), y: f32(e + 32), docked: i32(e + 288) >= 0, starbase: false };
+      check(civs.some(c => c.number === ship.owner), `${ship.name} has an unknown owner`);
+      check(!ship.docked || planets.some(p => p.x === ship.x && p.y === ship.y && p.owner === ship.owner), `${ship.name} is docked, but not at a planet of its owner`);
+      return ship;
+    });
     // A starbase is a ship record with a list of its modules: count, size in bytes, one int per module; the starbase's type follows.
-    const starbases = shipSection.list.flatMap(r => {
+    const starbases = shipSection.list.flatMap((r, number) => {
       const name = str(r.start + 4), e = name.end, n = starbaseModules.length, lists = [];
       for (let o = e; o + 12 + 4 * n <= r.start + r.size; o++) if (view.getUint32(o, true) === n && view.getUint32(o + 4, true) === 4 * n) lists.push(o);
       if (!lists.length) return [];
@@ -326,6 +357,7 @@
       const o = lists[0], counts = starbaseModules.map((m, k) => i32(o + 8 + 4 * k));
       const base = { name: name.value, owner: i32(e + 4), type: i32(o + 8 + 4 * n), modules: counts.flatMap((c, k) => c ? [k] : []) };
       check(counts.every(c => c === 0 || c === 1) && base.type >= 0 && base.type <= 4 && civs[base.owner], `${name.value} is out of range`);
+      ships[number].starbase = true;
       return [base];
     });
 
@@ -334,11 +366,11 @@
     const difficultyValue = i32(game + 0x74);
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
-    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, planets, stars, civs, colonies, ships, improvements,
+    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, sensors, visible, allVisible, planets, stars, civs, colonies, ships, improvements,
       techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
   }
 
-  const api = { parse, ABILITY_NAMES };
+  const api = { parse, ABILITY_NAMES, RELATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Save = api;
 })(typeof self !== 'undefined' ? self : this);

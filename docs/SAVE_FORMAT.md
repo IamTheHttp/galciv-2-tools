@@ -94,6 +94,26 @@ known (exe 0x46E840), else the research points so far. All 9 saves have exactly 
 A starbase is a record of the Ships section. It holds: the number of module types (98), the size in bytes, one int per module
 (1 = installed), then the starbase's type.
 
+## Ships
+Every ship and starbase, from the end of its name. Checked on 15 saves:
+
+| Offset | Field | Status |
+|---|---|---|
+| +0 | ship id | unique in each save |
+| +4 | owner: the civilization's number | starbases and names fit |
+| +28, +32 | position x, y (tile = position / 100) | floats |
+| +288 | place in a planet's orbit, -1 = in space | 146/146 docked ships are at a planet of their owner |
+
+## Relations
+A Civs record starts with the civilization's number: its place in the list, but 26 for the Pirates. At 20032 bytes after the
+research advantage text: 36 ints, the relation to each number (exe 0x46CF30). 0 Unknown, 1 At War, 2 Hostile, 3 Unfriendly, 4 Cool,
+5 Neutral, 6 Warm, 7 Friendly, 8 Close, 9 Ally. War is 1 on both sides; the Pirates are at war with everyone.
+
+## FOW Map
+Your fog of war (exe 0x6D30A0). After the 16-byte name: int 0, size, two map sizes (60, 60), the sector size (15), 1 = everything is
+visible, a count, and per sensor two ints (tile) and a float (radius). Then per sector: its size in bytes (0 = nothing explored), a
+count, and per explored tile x, y and how many of your sensors reach it (distance <= radius). Every tile fits on 15 saves.
+
 ## ZOC Map
 After the 16-byte name: int 0, size, two map sizes (60, 60), then per civilization a count and, per colony, two shorts (the
 planet's tile = position / 100) and two floats: a value and a radius. 8/8 colonies are on their planet's tile.
