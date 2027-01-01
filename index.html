@@ -7,18 +7,8 @@
 <meta name="claude:search" content="A viewer for Galactic Civilizations II: Twilight of the Arnor save files. Drop a .sav file on it to see a sortable table of your colonies: population, maximum population, industry, research, approval, growth and turns to the maximum. The file is read in the browser and is not uploaded.">
 <style>
 :root {
-  --bg: #eef0f4; --panel: #ffffff; --ink: #171c26; --muted: #566072; --line: #d2d8e2; --stripe: #f5f7fa; --head: #e4e8ef;
-  --red: #b42318; --amber: #945200; --green: #23702a; --accent: #245f9e; --fill: #8fb6de; color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #11151c; --panel: #1a202a; --ink: #e8ecf3; --muted: #9ba7b8; --line: #2d3644; --stripe: #1f2632; --head: #252e3b;
-    --red: #ff7b6e; --amber: #ffb84d; --green: #86d68b; --accent: #78b4ee; --fill: #33618f; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #11151c; --panel: #1a202a; --ink: #e8ecf3; --muted: #9ba7b8; --line: #2d3644; --stripe: #1f2632; --head: #252e3b;
-  --red: #ff7b6e; --amber: #ffb84d; --green: #86d68b; --accent: #78b4ee; --fill: #33618f; color-scheme: dark;
+  --bg: #0c0f14; --panel: #151a22; --ink: #f4f6fa; --muted: #b9c3d1; --line: #3a4556; --stripe: #1b212b; --head: #252e3b; --hit: #1d4670;
+  --red: #ffa198; --amber: #ffc266; --green: #8fe095; --accent: #8cc4f7; --fill: #5b9fe0; color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
@@ -40,6 +30,7 @@ select { font: inherit; color: var(--ink); background: var(--panel); border: 1px
 .goals button.on { color: var(--amber); border-color: var(--amber); }
 .goals button:disabled { color: var(--muted); cursor: help; }
 #rate { font: inherit; width: 64px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+#rate::placeholder { color: var(--muted); opacity: 1; }
 #rate.on, select.on { border-color: var(--amber); color: var(--amber); font-weight: 600; }
 h2 { font-size: 16px; margin: 22px 0 2px; }
 .text th { padding: 7px 10px; }
@@ -66,7 +57,7 @@ tbody td:first-child { white-space: nowrap; }
 #groups .raw { border-bottom-color: var(--accent); } #groups .bonuses { border-bottom-color: var(--amber); } #groups .output { border-bottom-color: var(--green); }
 #main .start { border-left: 2px solid var(--muted); }
 #main td { white-space: nowrap; }
-#main .hit { background: #26405c; }
+#main .hit { background: var(--hit); }
 #main th button, #main td { padding: 7px 6px; }
 @media (max-width: 1640px) { #main th button, #main td { padding: 7px 5px; } #main { font-size: 13px; } }
 @media (max-width: 1520px) { #main th button, #main td { padding: 6px 3px; } #main { font-size: 12px; } .pop { min-width: 0; } }
