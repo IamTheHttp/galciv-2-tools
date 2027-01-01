@@ -581,7 +581,7 @@ tbody td:first-child { white-space: nowrap; }
           morale: value(b, 'MoraleBonus'), moraleFactor: factor(b, 'MoraleBonus'), influence: value(b, 'PrestigeBonus'), influenceFactor: factor(b, 'PrestigeBonus'), growth: b.rule.PopulationGrowthBonus || 0, food: value(b, 'Food'), foodFactor: factor(b, 'Food'), foodBonus: b.rule.FoodProductionBonus || 0 })) };
     });
     const shared = civInfluence([...rows].sort((a, b) => a.id - b.id).map(r => r.influence), civInfluenceBonus);
-    return rows.map(r => ({ ...r, civInfluence: shared }));
+    return rows.map(r => ({ ...r, civInfluence: shared, totalInfluence: r.influence + shared }));
   }
 
   // Modules a civilization can add (exe 0x69C780): the starbase's type or type 6 (any but a Terror Star), a known technology,
@@ -679,15 +679,15 @@ const COLUMNS = [
     title: r => [`${r.growth < 0 ? '' : '+'}${range(r.growth, r.growthFast)} M a turn` + (r.growth === r.growthFast ? '' : ': the game adds 0, 1 or 2 at random'),
       ...(r.civGrowth ? [`Civilization ${signed(r.civGrowth)}`] : []), ...r.built.filter(b => b.growth).map(b => `${b.name} ${signed(b.growth)}`),
       ...(r.average === r.averageBase && (r.civGrowth || r.built.some(b => b.growth)) ? ['The bonus is too small to add 1 M: the game drops the decimals.'] : [])].join('\n') },
-  { key: 'influence', group: 'Output', label: 'Influence', text: r => r.influence.toFixed(1),
-    title: r => { const total = r.influence + r.civInfluence; return [...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`),
-      `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet: ${total.toFixed(1)} in total.`, `It reaches ${Math.max(2, total ** 0.75).toFixed(1)} tiles.`].join('\n'); } },
+  { key: 'totalInfluence', group: 'Output', label: 'Influence', text: r => r.totalInfluence.toFixed(1),
+    title: r => [`This planet: ${r.baseInfluence.toFixed(1)} ${signed(r.influenceBonus)} = ${r.influence.toFixed(1)}`, ...parts(r.influenceParts, signed), ...r.built.filter(b => b.influence).map(b => `${b.name}: ${signed(b.influence)}${tile(b, 'influence')}`),
+      `Your civilization adds ${r.civInfluence.toFixed(1)} to each planet.`, `It reaches ${Math.max(2, r.totalInfluence ** 0.75).toFixed(1)} tiles.`].join('\n') },
 ];
 // Columns about the same thing light up together. Industry feeds both Social and Military.
 const TOPICS = { rawIndustry: ['social', 'military'], industryBonus: ['social', 'military'], socialBonus: ['social'], social: ['social'], militaryBonus: ['military'], military: ['military'],
   baseResearch: ['research'], researchBonus: ['research'], madeResearch: ['research'], baseIncome: ['tax'], economy: ['tax'], income: ['tax'],
   baseMorale: ['morale'], moraleBonus: ['morale'], approval: ['morale'], baseGrowth: ['growth'], growthBonus: ['growth'], growthRate: ['growth'],
-  baseInfluence: ['influence'], influenceBonus: ['influence'], influence: ['influence'] };
+  baseInfluence: ['influence'], influenceBonus: ['influence'], totalInfluence: ['influence'] };
 function light(cell) {
   const topics = cell && cell.dataset.key && TOPICS[cell.dataset.key] || [];
   for (const c of $('main').querySelectorAll('[data-key]')) c.classList.toggle('hit', (TOPICS[c.dataset.key] || []).some(x => topics.includes(x)));
@@ -767,7 +767,7 @@ function render() {
   }));
   const sum = key => rows.reduce((a, r) => a + r[key], 0);
   const totals = { name: rows.length + (rows.length === 1 ? ' colony' : ' colonies'), population: `${(sum('population') / 1000).toFixed(1)} of ${+(rows.reduce((a, r) => a + Math.min(r.max, r.stop), 0) / 1000).toFixed(1)} B`,
-    baseInfluence: sum('baseInfluence').toFixed(1), influence: sum('influence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
+    baseInfluence: sum('baseInfluence').toFixed(1), totalInfluence: sum('totalInfluence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
 function load(buffer) {

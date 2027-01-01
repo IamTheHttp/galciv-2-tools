@@ -113,7 +113,7 @@ for (const f of ['quick', 'auto-8943', 'auto-9372']) {
   const e = x.influenceMap.find(k => k.owner === 4 && k.tileX === Math.floor(p.x / 100) && k.tileY === Math.floor(p.y / 100));
   assert(Math.abs((torus.influence + torus.civInfluence) ** 0.75 - e.radius) < 0.001);
   const earth = colonies(load('influence.sav'), 0).find(r => r.name === 'Earth');
-  assert.deepStrictEqual([earth.influenceBonus, earth.influence.toFixed(1)], [260, '111.7']);
+  assert.deepStrictEqual([earth.influenceBonus, earth.influence.toFixed(1), Math.floor(earth.totalInfluence)], [260, '111.7', 120]);
 }
 // Known technologies and starbase modules.
 const newest = load('auto-new.sav'), names = list => list.map(m => m.name);
