@@ -81,6 +81,15 @@ class = floor(base x (100 + planet bonus % + Planet quality ability) / 100) + te
 ## Creativity (exe 0x476AF0): not checked in the game
 Each turn: a random number from 0 to 999 below the Creativity ability completes the technology in research. 25 = 2.5% per turn.
 
+## Technology cost (exe 0x719DC0): not checked in the game
+Cost = base cost × multiple × a factor that stays the same in a game (map size, technology rate).
+- Multiple = (planets^0.2 / 3) × step, at least 0.5 and at most 5.
+- Step, by the number of technologies you completed by research: 0–15: 0.25, 16–25: 0.5, 26–50: 0.75, 51 or more: 1.01.
+- For a technology of the group Weapons the step is × 2, and × 1.5 more from 26.
+- The count goes up only when the technology in research completes (0x466863): not for starting, traded or captured ones.
+- The function reads the player's count for every civilization.
+- The planets are the save's planet count; that the game's number (+248) is the same is inferred.
+
 ## Government (exe 0x47A720, 0x470370, 0x6D6640, 0x6D6750, 0x6D68C0, 0x5DF54F): not checked in the game
 Civilization + 69364: 0 Imperial, 1 Republic, 2 Democracy, 3 Federation.
 

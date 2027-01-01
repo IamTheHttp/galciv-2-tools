@@ -279,6 +279,8 @@
       const abilities = [];
       const news = str(party + 0xBC1E);
       check(!news.value || techTrees[id].names.includes(news.value), `${text[0]}: "${news.value}" is not a technology`);
+      // Technologies completed by own research (exe: civilization +47918, raised only for the technology in research).
+      const researched = view.getInt16(party + 0xBC1E - 6, true);
       const shipName = str(news.end + 0x14);
       const month = str(shipName.end + 8);
       check(month.value.length <= 10, `${text[0]}: unexpected text before the abilities`);
@@ -291,6 +293,7 @@
       check(lists.length === 1, `${text[0]}: ${lists.length} lists of known technologies`);
       mark(lists[0], 4);
       for (let k = 0; k < techs.length; k++) if (i32(lists[0] + 4 + 4 * k) === -1) known.push(k);
+      check(researched >= 0 && researched <= known.length, `${text[0]}: ${researched} researched technologies of ${known.length} known`);
       let end = party;
       while (bytes[end]) end++;
       const partyName = latin1.decode(bytes.subarray(mark(party, end - party), end));
@@ -308,7 +311,7 @@
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
-        incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known,
+        incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known, researched,
       };
     });
 

@@ -25,6 +25,7 @@ main { padding: 14px 16px 30px; }
 #enemies { position: sticky; top: 0; z-index: 5; background: #b3140c; color: #fff; border-bottom: 4px solid #ffd24a; padding: 12px 16px; }
 #enemies strong { display: block; font-size: 24px; line-height: 1.25; }
 #enemies ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; }
+#leap { margin: 0 0 10px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
@@ -80,6 +81,7 @@ tbody td:first-child { white-space: nowrap; }
   <p id="error" role="alert"></p>
   <div id="drop">Drop a Twilight of the Arnor save here.<br><span class="muted">The file stays on your computer.</span></div>
   <section id="view" hidden>
+    <p id="leap"></p>
     <div class="bar">
       <label>Growth at <select id="try">
         <option value="">current approval</option><option value="76">at least 76% approval</option><option value="100">100% approval</option>
@@ -269,6 +271,13 @@ function alertEnemies() {
   $('enemies').hidden = !count;
   document.title = count ? `⚠ ${text}` : TITLE;
 }
+function showLeap() {
+  const leap = GC2Formulas.techLeap(save), more = (name, v) => `${name} ${v ? `+${v}%` : 'no change'}`;
+  $('leap').title = 'Counts only the technologies that you complete as your current research. Trades and starting technologies don\'t count.\nThe other civilizations pay the same price, by your count. From the game\'s code, not checked in the game.';
+  if (!leap) return $('leap').replaceChildren(el('span', 'Next tech cost leap: none left', 'muted'));
+  $('leap').replaceChildren('Next tech cost leap: ', el('b', `after ${leap.left} more researched technolog${leap.left === 1 ? 'y' : 'ies'}`, leap.left <= 3 ? 'amber' : ''),
+    ` (${leap.researched} of ${leap.at}) · ${more('weapons', leap.weapon)} · ${more('others', leap.other)}`);
+}
 function load(buffer) {
   $('error').textContent = '';
   try {
@@ -276,6 +285,7 @@ function load(buffer) {
     $('game').textContent = `${save.civs[0].name} · ${save.civs[0].government} · ${save.year} · ${save.difficulty.level}`;
     render();
     alertEnemies();
+    showLeap();
     $('drop').hidden = true;
     $('view').hidden = false;
   } catch (e) {

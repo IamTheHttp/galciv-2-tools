@@ -220,7 +220,22 @@
     return [...groups.values()].sort((a, b) => a.distance - b.distance);
   }
 
-  const api = { enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  // The technology cost's multiple of the base cost (exe 0x719DC0). It depends on your count of researched technologies, for every civilization.
+  const TECH_LEAPS = [16, 26, 51];
+  function techPrice(researched, planets) {
+    const step = [0.25, 0.5, 0.75, 1.01][TECH_LEAPS.filter(n => researched >= n).length];
+    const price = factor => Math.min(5, Math.max(0.5, planets ** 0.2 / 3 * factor));
+    return { other: price(step), weapon: price(step * 2 * (researched >= 26 ? 1.5 : 1)) };
+  }
+  // The next count at which the cost goes up, and by how many %; null after the last one.
+  function techLeap(save) {
+    const { researched } = save.civs[0], at = TECH_LEAPS.find(n => researched < n);
+    if (!at) return null;
+    const now = techPrice(researched, save.planets.length), then = techPrice(at, save.planets.length), rise = key => Math.round(100 * (then[key] / now[key] - 1));
+    return { researched, at, left: at - researched, weapon: rise('weapon'), other: rise('other') };
+  }
+
+  const api = { techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -49,3 +49,14 @@ for (const r of athena) {
   const p = late.planets.find(x => x.name === r.name), k = lateSources.findIndex(x => x.tileX === Math.floor(p.x / 100) && x.tileY === Math.floor(p.y / 100));
   assert(Math.abs(latePoints[k] - r.totalInfluence) < 1.5, r.name);
 }
+
+// The count of researched technologies, and the next leap of the technology cost.
+const { techLeap, techPrice } = require('../src/formulas.js');
+assert.deepStrictEqual(late.civs.slice(0, 5).map(c => c.researched), [23, 21, 15, 20, 15]);
+assert.deepStrictEqual(load('turn1.sav').civs.slice(0, 5).map(c => c.researched), [0, 0, 0, 0, 0]);
+assert.deepStrictEqual(techLeap(late), { researched: 23, at: 26, left: 3, weapon: 125, other: 22 });
+const at = n => techLeap({ ...late, civs: [{ ...late.civs[0], researched: n }] });
+assert.deepStrictEqual([at(0), at(15), at(16), at(25), at(26), at(50)].map(x => [x.at, x.left]), [[16, 16], [16, 1], [26, 10], [26, 1], [51, 25], [51, 1]]);
+assert.strictEqual(at(51), null);
+assert.strictEqual(techPrice(0, 86).other, 0.5);
+console.log('tech cost leaps match');

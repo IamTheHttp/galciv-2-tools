@@ -25,6 +25,7 @@ main { padding: 14px 16px 30px; }
 #enemies { position: sticky; top: 0; z-index: 5; background: #b3140c; color: #fff; border-bottom: 4px solid #ffd24a; padding: 12px 16px; }
 #enemies strong { display: block; font-size: 24px; line-height: 1.25; }
 #enemies ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; }
+#leap { margin: 0 0 10px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 #watch { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
@@ -80,6 +81,7 @@ tbody td:first-child { white-space: nowrap; }
   <p id="error" role="alert"></p>
   <div id="drop">Drop a Twilight of the Arnor save here.<br><span class="muted">The file stays on your computer.</span></div>
   <section id="view" hidden>
+    <p id="leap"></p>
     <div class="bar">
       <label>Growth at <select id="try">
         <option value="">current approval</option><option value="76">at least 76% approval</option><option value="100">100% approval</option>
@@ -377,6 +379,8 @@ tbody td:first-child { white-space: nowrap; }
       const abilities = [];
       const news = str(party + 0xBC1E);
       check(!news.value || techTrees[id].names.includes(news.value), `${text[0]}: "${news.value}" is not a technology`);
+      // Technologies completed by own research (exe: civilization +47918, raised only for the technology in research).
+      const researched = view.getInt16(party + 0xBC1E - 6, true);
       const shipName = str(news.end + 0x14);
       const month = str(shipName.end + 8);
       check(month.value.length <= 10, `${text[0]}: unexpected text before the abilities`);
@@ -389,6 +393,7 @@ tbody td:first-child { white-space: nowrap; }
       check(lists.length === 1, `${text[0]}: ${lists.length} lists of known technologies`);
       mark(lists[0], 4);
       for (let k = 0; k < techs.length; k++) if (i32(lists[0] + 4 + 4 * k) === -1) known.push(k);
+      check(researched >= 0 && researched <= known.length, `${text[0]}: ${researched} researched technologies of ${known.length} known`);
       let end = party;
       while (bytes[end]) end++;
       const partyName = latin1.decode(bytes.subarray(mark(party, end - party), end));
@@ -406,7 +411,7 @@ tbody td:first-child { white-space: nowrap; }
         treasury: i32(money),
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
-        incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known,
+        incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known, researched,
       };
     });
 
@@ -696,7 +701,22 @@ tbody td:first-child { white-space: nowrap; }
     return [...groups.values()].sort((a, b) => a.distance - b.distance);
   }
 
-  const api = { enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  // The technology cost's multiple of the base cost (exe 0x719DC0). It depends on your count of researched technologies, for every civilization.
+  const TECH_LEAPS = [16, 26, 51];
+  function techPrice(researched, planets) {
+    const step = [0.25, 0.5, 0.75, 1.01][TECH_LEAPS.filter(n => researched >= n).length];
+    const price = factor => Math.min(5, Math.max(0.5, planets ** 0.2 / 3 * factor));
+    return { other: price(step), weapon: price(step * 2 * (researched >= 26 ? 1.5 : 1)) };
+  }
+  // The next count at which the cost goes up, and by how many %; null after the last one.
+  function techLeap(save) {
+    const { researched } = save.civs[0], at = TECH_LEAPS.find(n => researched < n);
+    if (!at) return null;
+    const now = techPrice(researched, save.planets.length), then = techPrice(at, save.planets.length), rise = key => Math.round(100 * (then[key] / now[key] - 1));
+    return { researched, at, left: at - researched, weapon: rise('weapon'), other: rise('other') };
+  }
+
+  const api = { techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -872,6 +892,13 @@ function alertEnemies() {
   $('enemies').hidden = !count;
   document.title = count ? `⚠ ${text}` : TITLE;
 }
+function showLeap() {
+  const leap = GC2Formulas.techLeap(save), more = (name, v) => `${name} ${v ? `+${v}%` : 'no change'}`;
+  $('leap').title = 'Counts only the technologies that you complete as your current research. Trades and starting technologies don\'t count.\nThe other civilizations pay the same price, by your count. From the game\'s code, not checked in the game.';
+  if (!leap) return $('leap').replaceChildren(el('span', 'Next tech cost leap: none left', 'muted'));
+  $('leap').replaceChildren('Next tech cost leap: ', el('b', `after ${leap.left} more researched technolog${leap.left === 1 ? 'y' : 'ies'}`, leap.left <= 3 ? 'amber' : ''),
+    ` (${leap.researched} of ${leap.at}) · ${more('weapons', leap.weapon)} · ${more('others', leap.other)}`);
+}
 function load(buffer) {
   $('error').textContent = '';
   try {
@@ -879,6 +906,7 @@ function load(buffer) {
     $('game').textContent = `${save.civs[0].name} · ${save.civs[0].government} · ${save.year} · ${save.difficulty.level}`;
     render();
     alertEnemies();
+    showLeap();
     $('drop').hidden = true;
     $('view').hidden = false;
   } catch (e) {
