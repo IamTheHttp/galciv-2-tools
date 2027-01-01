@@ -24,7 +24,7 @@
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
 header { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; }
 h1 { font-size: 19px; margin: 0; }
-main { padding: 14px 16px 30px; max-width: 1500px; }
+main { padding: 14px 16px 30px; }
 .right { margin-left: auto; }
 .muted { color: var(--muted); }
 .file { display: inline-block; background: var(--accent); color: var(--panel); border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
@@ -154,7 +154,7 @@ const COLUMNS = [
   { key: 'social', group: 'Output', label: 'Social', text: r => r.social || '–', tone: r => spendTone(r) || (r.social ? '' : 'muted'),
     title: r => [...spendNote(r), r.building ? `You pay for ${r.paidSocial} points ${signed(r.socialBonus)}` : 'No building in progress.' + (r.moved ? ` Its ${r.moved} points go to the ship.` : ` Its ${r.socialPoints} points are not used, and cost nothing.`), ...industryNote(r)].join('\n') },
   { key: 'military', group: 'Output', label: 'Military', text: r => r.military || '–', tone: r => spendTone(r) || (r.military ? '' : 'muted'),
-    title: r => [...spendNote(r), r.paidMilitary || r.moved ? `You pay for ${r.paidMilitary} points ${signed(r.militaryBonus)}` + (r.moved ? `\n+ ${r.moved} social points, without the bonus` : '') : `No ship in production. Its ${r.militaryPoints} points are not used, and cost nothing.`, ...industryNote(r)].join('\n') },
+    title: r => [...spendNote(r), r.paidMilitary || r.moved ? `You pay for ${r.paidMilitary} points ${signed(r.militaryBonus)}` + (r.moved ? `\n+ ${r.moved} social points, without the bonus` : '') : !r.militaryPoints ? 'The military slider gives it no points.' : `No ship in production. Its ${r.militaryPoints} points are not used, and cost nothing.`, ...industryNote(r)].join('\n') },
   { key: 'madeResearch', group: 'Output', label: 'Research', tone: r => r.usedResearch === r.gameResearch ? '' : 'amber',
     title: r => [...differs(r.usedResearch, r.gameResearch), `You pay for ${r.gameResearch} points ${signed(r.researchBonus)}`, `At 100% capacity and 100% research: ${r.research}`, 'Starbases near the planet are not included.'].join('\n') },
   { key: 'income', group: 'Output', label: 'Income', text: r => r.income + ' bc',
@@ -262,7 +262,7 @@ function load(buffer) {
 }
 const open = async file => { if (file) load(await file.arrayBuffer()); };
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
-$('bonuses').checked = innerWidth >= 1180;
+$('bonuses').checked = innerWidth >= 1200;
 $('try').onchange = $('rate').oninput = $('bonuses').onchange = render;
 
 // Folder watching (Edge, Chrome): loads the newest save when it is the same on two checks, so the game has finished writing it.
