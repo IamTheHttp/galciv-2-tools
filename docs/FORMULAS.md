@@ -188,6 +188,17 @@ From the exe; not checked against a battle. Fleets: 0x495210. One attacking ship
 - The end: one side is gone. If both are, the ship with the most maximum hit points stays with 1. Fleets stop after 300 rounds.
 - Module bonuses in %: always, in your own territory, for the fleet, and for the fleet in round 1 (0x703630, 0x703930).
 
+## Ship repair
+From the exe (0x712050), each turn for each damaged ship; not checked in the game. r = repair ability.
+
+- 10%: 1 hit point.
+- + the `RepairAssist` value (1) of each own or allied starbase with the ship in its area (0x7043F0).
+- + a roll 0..r: above 50 sqrt(r + 1); above 30 half of it; above 10: 1; up to 10: 1 with a chance of 20%.
+- In orbit (+496): + sqrt(r + 1) + 1.
+- With r = 0: 0.3 a turn in space and 2.3 in orbit, on average. The size of the ship doesn't matter.
+- Ethics of 75 or more, with an own ship that has flag 8192 (meaning unknown) at the same place: + 1% of the maximum, at least 1 (0x703ED0).
+- Changing a ship to another design removes all damage (0x712FD8).
+
 ## Enemy ships near you (page)
 A ship at war with you, in space, on a tile your sensors reach, and in your territory or within 5 tiles of your planets and starbases.
 The 5 is this page's choice. Territory comes from the map rule above, with the points solved from the stored totals.
