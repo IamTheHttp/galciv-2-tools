@@ -184,6 +184,7 @@ From the exe; not checked against a battle. Fleets: 0x495210. One attacking ship
 - The next weapon goes to the next target when one is destroyed.
 - The battle log (0x701560, 0x5CC820) has one line per ship and target, not per weapon: the sum of the damage after defense, in red when it
   destroys the target. It can be more than the target's hit points; the rest is lost. Weapons left after a kill make a new line.
+  Seen in the game: lines of 3 and 2 destroyed a ship with 5 hit points left, and the attacker's next line had a new target.
 - The end: one side is gone. If both are, the ship with the most maximum hit points stays with 1. Fleets stop after 300 rounds.
 - Module bonuses in %: always, in your own territory, for the fleet, and for the fleet in round 1 (0x703630, 0x703930).
 
