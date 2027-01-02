@@ -127,7 +127,9 @@
       check(at(1) === 40 && at(14) === 152 && at(53) >= 0 && at(53) <= 3, `Technology ${t.list[0]} has an unexpected layout`);
       const bonuses = Array.from({ length: ABILITY_COUNT }, (_, k) => at(15 + k));
       check(bonuses.every(v => Math.abs(v) <= 1000), `Technology ${t.list[0]}: a bonus is out of range`);
-      return { number, description: t.list[3], group: t.list[4], bonuses, ethics: at(53), hidden: flag(54), usable: flag(55), canBeTraded: flag(56) };
+      const requires = Array.from({ length: 10 }, (_, k) => at(2 + k)).filter(v => v !== -1);
+      check(requires.every(v => v >= 0 && v < 10000), `Technology ${t.list[0]}: a required technology is out of range`);
+      return { number, requires, description: t.list[3], group: t.list[4], bonuses, ethics: at(53), hidden: flag(54), usable: flag(55), canBeTraded: flag(56) };
     }
     const techStart = find('TechDefs', 0);
     const techs = chain(techStart + 24, u32(techStart + 20), 'TechDefs').list.map((r, k) => {

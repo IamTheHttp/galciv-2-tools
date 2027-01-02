@@ -290,6 +290,55 @@
     return { description: tech.description.trim(), bonuses: tech.bonuses.flatMap((v, k) => v && names[k] ? [`${names[k]} ${plus(v)}`] : []), buildings: [...new Set(buildings)], parts: [...new Set(parts)],
       modules: save.starbaseModules.filter(m => m.tech === id) };
   }
+  // A part is worse when the other one has the same kind, no smaller effect, and isn't larger or more expensive. Hulls are never worse.
+  const kindOf = c => [c.ComponentClass, c.Category, c.Ability].join('|');
+  const effectKeys = c => Object.keys(c).filter(k => (/Strength$/.test(k) || COMPONENT.some(([key]) => key === k)) && +c[k]);
+  function worsePart(c, other) {
+    const keys = effectKeys(c), costs = ['Size', 'SizeMod', 'Cost'];
+    if (c.ComponentClass === '6' || !keys.length || kindOf(c) !== kindOf(other)) return false;
+    return keys.every(k => +(other[k] || 0) >= +c[k]) && costs.every(k => +(other[k] || 0) <= +(c[k] || 0))
+      && (keys.some(k => +other[k] > +c[k]) || costs.some(k => +(other[k] || 0) < +(c[k] || 0)));
+  }
+  // Why a technology on offer is obsolete for you, or null. It has no ability bonus, no starbase module, and opens no research that you can't get
+  // in a trade now; and everything it lets you build is worse than something from a technology that you know or can get now.
+  function obsolete(save, number, offered) {
+    const you = save.civs[0], tree = save.techTrees[0].copies, tech = tree.find(t => t.number === number) || save.techs[number], id = tech.internalName;
+    const known = new Set(you.known), available = new Set([...known, ...offered].filter(k => k !== number));
+    if (tech.bonuses.some(v => v) || save.starbaseModules.some(m => m.tech === id)) return null;
+    if (tree.some(t => !t.hidden && !available.has(t.number) && t.number !== number && t.requires.includes(number))) return null;
+    const numberOf = new Map(save.techs.map((t, k) => [t.internalName, k]));
+    const parts = save.shipComponents.filter(c => c.Tech_Requirement === id), buildings = save.improvements.filter(b => b.TechRequirementID === number);
+    if (!parts.length && !buildings.length) return null;
+    // A building names the building that it replaces.
+    const replaces = (b, name) => { for (let n = 0; b && n < 20; n++) { if (b.S_UpgradeTarget === name) return true; b = save.improvements.find(x => x.S_InternalName === b.S_UpgradeTarget); } return false; };
+    const better = [...parts.map(c => save.shipComponents.filter(o => available.has(numberOf.get(o.Tech_Requirement)) && worsePart(c, o)).map(o => ({ name: o.DisplayName, have: known.has(numberOf.get(o.Tech_Requirement)) }))),
+      ...buildings.map(b => save.improvements.filter(o => available.has(o.TechRequirementID) && b.S_Type === 'Normal' && replaces(o, b.S_InternalName)).map(o => ({ name: o.S_Name, have: known.has(o.TechRequirementID) })))];
+    if (better.some(list => !list.length)) return null;
+    // The last one in the rules' order is usually the best; one that you have comes first.
+    const best = better.map(list => list.find(x => x.have) || list[list.length - 1]);
+    return [...new Set(best.map(x => x.have ? `you have ${x.name}` : `you can get ${x.name}`))].join(', ');
+  }
+  // Your choice per technology: 'hide', or the turn on which it comes back. Returns the technologies to show, and the others with the reason.
+  const SNOOZE = 10;
+  function chosen(techs, choices, turn) {
+    const shown = [], hidden = [];
+    for (const t of techs) {
+      const choice = choices[t.number], left = typeof choice === 'number' ? choice - turn : 0;
+      if (choice === 'hide') hidden.push({ ...t, why: 'Hidden by you', undo: true });
+      else if (left > 0) hidden.push({ ...t, why: `Snoozed: back in ${left} turn${left === 1 ? '' : 's'}`, undo: true });
+      else if (t.obsolete) hidden.push({ ...t, why: `Obsolete: ${t.obsolete}`, undo: false });
+      else shown.push(t);
+    }
+    return { shown, hidden };
+  }
+  // The same for every save of one game: the map and the civilizations.
+  function gameId(save) {
+    const text = [...save.planets.map(p => [p.id, p.x, p.y].join()), ...save.stars.map(s => s.name), ...save.civs.map(c => c.name)].join('|');
+    let hash = 2166136261;
+    for (let k = 0; k < text.length; k++) hash = Math.imul(hash ^ text.charCodeAt(k), 16777619) >>> 0;
+    return hash.toString(16);
+  }
+
   // The civilizations you have met, wars first, and the technologies of those you can talk to now: a technology once, with everyone who sells or lacks it.
   function diplomacy(save, names) {
     const you = save.civs[0], others = save.civs.filter(c => c.id !== 0 && you.relations[c.number] !== 0), get = new Map(), give = new Map();
@@ -308,11 +357,12 @@
     const rank = t => t.bonuses.length ? 0 : t.buildings.length ? 1 : t.parts.length || t.modules.length ? 2 : 3;
     // The same technology has another name in some trees; the trade window shows the seller's.
     const sorted = map => [...map.values()].map(t => ({ ...t, name: t.names.join(' / ') })).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-    return { civs, get: sorted(get), give: sorted(give), translator: you.known.some(k => save.techs[k].internalName === TRANSLATOR), pirates: others.some(pirates),
+    const offered = [...get.values()].map(t => t.number);
+    return { civs, get: sorted(get).map(t => ({ ...t, obsolete: obsolete(save, t.number, offered) })), give: sorted(give), translator: you.known.some(k => save.techs[k].internalName === TRANSLATOR), pirates: others.some(pirates),
       dead: others.filter(c => c.dead).map(c => c.name), unmet: save.civs.filter(c => c.id !== 0 && !c.dead && !pirates(c) && you.relations[c.number] === 0).length };
   }
 
-  const api = { talk, tradeable, techEffects, diplomacy, playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  const api = { SNOOZE, obsolete, chosen, gameId, talk, tradeable, techEffects, diplomacy, playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

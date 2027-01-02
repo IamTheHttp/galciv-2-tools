@@ -85,4 +85,16 @@ const since = (turns, relation, superAbility) => {
   return talk({ ...late, civs: [you, ...late.civs.slice(1)] }, late.civs[1]).left;
 };
 assert.deepStrictEqual([since(0, 5, 0), since(3, 5, 0), since(4, 5, 0), since(0, 1, 0), since(0, 5, 1), since(0, 1, 1), since(16, 1, 1), since(0, 9, 1)], [4, 1, 0, 8, 8, 16, 0, 0]);
+
+// Obsolete technologies, and your choices.
+const { chosen, gameId } = require('../src/formulas.js');
+const old = Object.fromEntries(peace.get.filter(t => t.obsolete).map(t => [t.name, t.obsolete]));
+assert.deepStrictEqual(old, { 'Basic Railguns': 'you can get Railgun MK III', 'Enhanced Railguns': 'you can get Railgun MK III', 'Kinetic Streams I': 'you have Laser Mark II',
+  'Mass Driver Theory': 'you can get Railgun MK III', 'Seeker I': 'you can get Seeker Missile II' });
+assert(peace.get.filter(t => t.bonuses.length || t.modules.length).every(t => !t.obsolete));
+const snoozed = row('Hyper Mainframes').number, never = row('Seeker II').number, pick = turn => chosen(peace.get, { [snoozed]: late.turn + 10, [never]: 'hide' }, turn);
+const why = (turn, n) => (pick(turn).hidden.find(t => t.number === n) || {}).why;
+assert.deepStrictEqual([why(154, snoozed), why(163, snoozed), why(164, snoozed), why(154, never), why(900, never)], ['Snoozed: back in 10 turns', 'Snoozed: back in 1 turn', undefined, 'Hidden by you', 'Hidden by you']);
+assert.strictEqual(pick(154).shown.length + pick(154).hidden.length, peace.get.length);
+assert.deepStrictEqual([gameId(late) === gameId(load('newgame.sav')), gameId(war) === gameId(load('turn1.sav')), gameId(late) === gameId(war)], [true, true, false]);
 console.log('diplomacy matches');

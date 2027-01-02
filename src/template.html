@@ -49,6 +49,9 @@ h3 { font-size: 14px; margin: 14px 0 2px; }
 p.muted { margin: 0 0 8px; }
 .techs td:first-child { width: 20%; } .techs td:last-child { width: 24%; }
 .techs tbody td:first-child { white-space: normal; }
+.choice { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.choice button { font: inherit; font-size: 12px; font-weight: 400; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; cursor: pointer; }
+.choice button:hover { border-color: var(--accent); }
 summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; color: var(--accent); }
 @media (max-width: 640px) { #civs, .techs { font-size: 12px; } #civs th, #civs td, .techs th, .techs td { padding: 5px 4px; } #civs tbody td:first-child { white-space: normal; } }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -147,6 +150,8 @@ tbody td:first-child { white-space: nowrap; }
       <h3>Technologies you can get</h3>
       <p class="muted">From the civilizations that talk to you now. The price is not known: the AI can refuse.</p>
       <table class="text techs"><thead><tr><th>Technology</th><th>What it does</th><th>From</th></tr></thead><tbody id="get"></tbody></table>
+      <details id="unshown"><summary>Not shown (<span id="unshownCount"></span>)</summary>
+      <table class="text techs"><thead><tr><th>Technology</th><th>Why, and what it does</th><th>From</th></tr></thead><tbody id="hiddenTechs"></tbody></table></details>
       <details><summary>Technologies you can offer (<span id="offers"></span>)</summary>
       <table class="text techs"><thead><tr><th>Technology</th><th>What it does for them</th><th>To</th></tr></thead><tbody id="give"></tbody></table></details>
     </div>
@@ -315,30 +320,49 @@ function render() {
     baseInfluence: sum('baseInfluence').toFixed(1), totalInfluence: sum('totalInfluence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
+// Your choices for the technologies on offer, per game, kept in this browser. Without storage they last until the page closes.
+const CHOICES = 'galciv2-tech-choices';
+let choices = {};
+try { choices = JSON.parse(localStorage.getItem(CHOICES)) || {}; } catch (e) { /* no storage, or not readable */ }
+function choose(number, value) {
+  const id = GC2Formulas.gameId(save), mine = choices[id] = choices[id] || {};
+  if (value === null) delete mine[number]; else mine[number] = value;
+  try { localStorage.setItem(CHOICES, JSON.stringify(choices)); } catch (e) { $('status').textContent = 'This browser can\'t store your choice: it lasts until you close the page.'; }
+  showDiplomacy();
+}
 // Diplomacy: who you have met, who talks to you, and the technologies of the trade window.
 function showDiplomacy() {
   const d = GC2Formulas.diplomacy(save, GC2Save.ABILITY_NAMES), wars = d.civs.filter(c => c.war).map(c => c.name), turns = n => `${n} turn${n === 1 ? '' : 's'}`;
   const row = cells => { const tr = document.createElement('tr'); tr.append(...cells); return tr; };
   $('peace').replaceChildren(wars.length ? el('span', `At war with ${wars.join(', ')}`, 'red') : el('span', 'Not at war with any civilization', 'green'),
     [d.pirates ? ' · The Pirates are at war with everyone' : '', d.dead.length ? ` · Destroyed: ${d.dead.join(', ')}` : '', d.unmet ? ` · Not met yet: ${d.unmet}` : ''].join(''));
+  const { shown, hidden } = GC2Formulas.chosen(d.get, choices[GC2Formulas.gameId(save)] || {}, save.turn);
   $('civs').hidden = !d.civs.length;
   $('civs').tBodies[0].replaceChildren(...d.civs.map(c => {
     const status = c.talk.can ? ['Yes', 'green'] : c.talk.left === null ? ['No: you need Universal Translator', 'red'] : [`In ~${turns(c.talk.left)}`, 'amber'];
     return row([el('td', c.name), el('td', GC2Save.RELATIONS[c.relation], c.war || c.relation === 2 ? 'red' : c.relation >= 7 ? 'green' : ''),
       el('td', ...status, 'After a deal or a declaration of war, a civilization doesn\'t talk to you for 8 turns, or 16 at war. Super Diplomat halves it. From the game\'s code, not checked in the game.'),
-      ...[c.get, c.give].map(n => el('td', c.talk.can ? n : '–', c.talk.can ? '' : 'muted'))]);
+      ...[shown.filter(t => t.civs.includes(c.name)).length, c.give].map(n => el('td', c.talk.can ? n : '–', c.talk.can ? '' : 'muted'))]);
   }));
-  const fill = (id, techs) => $(id).replaceChildren(...(techs.length ? techs.map(t => {
+  const button = (text, title, act) => { const b = el('button', text, '', title); b.type = 'button'; b.onclick = act; return b; };
+  const fill = (id, techs, actions = () => []) => $(id).replaceChildren(...(techs.length ? techs.map(t => {
     const does = el('td', ''), line = (label, items) => { if (items.length) { const div = el('div', ''); div.append(el('b', label), items.join(' · ')); does.append(div); } };
+    if (t.why) does.append(el('div', t.why, 'amber'));
     line('', t.bonuses);
     line('Buildings: ', t.buildings);
     line('Ships: ', t.parts);
     line('Starbases: ', t.modules.map(moduleText));
     if (t.description) does.append(el('div', t.description, 'muted'));
-    return row([el('td', t.name), does, el('td', t.civs.join(', '))]);
+    const name = el('td', t.name), buttons = actions(t);
+    if (buttons.length) { const div = el('div', '', 'choice'); div.append(...buttons); name.append(div); }
+    return row([name, does, el('td', t.civs.join(', '))]);
   }) : [row([el('td', 'None', 'muted'), el('td', ''), el('td', '')])]));
   $('trade').hidden = !d.civs.some(c => c.talk.can);
-  fill('get', d.get);
+  fill('get', shown, t => [button(`Snooze ${GC2Formulas.SNOOZE} turns`, `Hide ${t.name} for ${GC2Formulas.SNOOZE} turns`, () => choose(t.number, save.turn + GC2Formulas.SNOOZE)),
+    button('Hide', `Hide ${t.name} for the rest of this game. You can undo it under "Not shown".`, () => choose(t.number, 'hide'))]);
+  fill('hiddenTechs', hidden, t => t.undo ? [button('Show again', `Show ${t.name} again`, () => choose(t.number, null))] : []);
+  $('unshown').hidden = !hidden.length;
+  $('unshownCount').textContent = hidden.length;
   fill('give', d.give);
   $('offers').textContent = d.give.length;
 }

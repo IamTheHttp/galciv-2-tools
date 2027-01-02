@@ -261,6 +261,14 @@ Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price 
   technology can be; the economic ones are Xeno Geology, Weather Control (both Arcean) and Nano Materials (Torian).
 - Planetary Improvements (+10 social, military and research) is sold by the Drengin as Xeno Slavery; the Yor and Thalan copies can't be traded.
 
+### Obsolete technologies (page)
+The page's own rule, not the game's. A technology on offer is obsolete when all of these are true:
+- It has no ability bonus and no starbase module, and it opens no research in your tree that you can't get in a trade now (a technology
+  needs all its required technologies: exe 0x460930).
+- Each ship part is worse than one you have or can get now: the same kind, no larger effect, and no smaller or cheaper. Beams, mass drivers and
+  missiles are different kinds. Each building is replaced by one you have or can get now (`S_UpgradeTarget`).
+- Hulls and one-time buildings are never obsolete. A technology without any effect in the rules stays too.
+
 ### Ethics: from the exe, not checked in a game
 - The value runs from 0 (evil) to 100 (good); colony events move it. Xeno Ethics lets you choose a side, for a price:
 

@@ -4,6 +4,7 @@ Shows your colonies from a Galactic Civilizations II: Twilight of the Arnor save
 save on it; nothing is uploaded. *Watch save folder…* (Edge or Chrome) loads the newest save by itself, also the
 autosave of each turn. *Try tax rate* shows income, approval and growth at another tax rate.
 *Diplomacy* shows your wars, who talks to you, and the technologies you can trade, with what each one does.
+Obsolete ones are under *Not shown*; you can also snooze a technology for 10 turns or hide it for the rest of the game.
 
 ## Develop
 `python3 build.py` builds `index.html` from `src/`. Edit `src/`, then rebuild and commit both.
