@@ -129,7 +129,8 @@
       check(bonuses.every(v => Math.abs(v) <= 1000), `Technology ${t.list[0]}: a bonus is out of range`);
       const requires = Array.from({ length: 10 }, (_, k) => at(2 + k)).filter(v => v !== -1);
       check(requires.every(v => v >= 0 && v < 10000), `Technology ${t.list[0]}: a required technology is out of range`);
-      return { number, requires, description: t.list[3], group: t.list[4], bonuses, ethics: at(53), hidden: flag(54), usable: flag(55), canBeTraded: flag(56) };
+      check((at(13) >= 0 || !flag(56)) && at(13) <= 1000, `Technology ${t.list[0]}: AI value is ${at(13)}`);
+      return { number, requires, aiValue: at(13), description: t.list[3], group: t.list[4], mainGroup: t.list[5], bonuses, ethics: at(53), hidden: flag(54), usable: flag(55), canBeTraded: flag(56) };
     }
     const techStart = find('TechDefs', 0);
     const techs = chain(techStart + 24, u32(techStart + 20), 'TechDefs').list.map((r, k) => {
@@ -144,10 +145,11 @@
       check(tree.end === r.start + r.size, label.value + ' does not end at its size');
       // The civilization's own copy of each technology: after the fields of techFields, its willingness, inventor, two values and canBeBrokered.
       const copies = tree.list.map(x => {
-        const t = texts(x.start, 8), number = i32(t.end), last = i32(x.start + x.size - 4);
+        const t = texts(x.start, 8), number = i32(t.end), last = i32(x.start + x.size - 4), willingness = i32(x.start + x.size - 20);
         check(t.end + 252 === x.start + x.size && techs[number] && techs[number].internalName === t.list[0], `${label.value}: ${t.list[0]} has an unexpected layout`);
         check(last === 0 || last === 1, `${label.value}: ${t.list[0]} has an unexpected last field`);
-        return { ...techFields(t, number), internalName: t.list[0], name: t.list[1] || t.list[0], canBeBrokered: last === 1 };
+        check(willingness >= 0 && willingness <= 100, `${label.value}: ${t.list[0]} has willingness ${willingness}`);
+        return { ...techFields(t, number), willingness, internalName: t.list[0], name: t.list[1] || t.list[0], canBeBrokered: last === 1 };
       });
       return { label: label.value, copies, techs: copies.map(t => t.internalName), names: tree.list.map(t => texts(t.start, 2).list[1]) };
     });

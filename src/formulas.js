@@ -260,6 +260,16 @@
     const left = relation === ALLY ? 0 : Math.max(0, wait - (save.turn - you.lastTalk[c.number]));
     return { can: left === 0, left };
   }
+  // How much a civilization wants for a technology (exe 0x6B717A), as a multiple of the usual price for the same research cost. Usual: AI value
+  // 10 and willingness 50, the most common ones. Weapons that cost more than 500 depend on the relation too: 'refuses' (only when you are the
+  // strongest civilization, and never for Super Diplomat or an ally), or 'more' (5 times the price, below Close).
+  const CLOSE_RELATION = 8;
+  function asking(save, seller, copy) {
+    const you = save.civs[0], relation = you.relations[seller.number], diplomat = save.options.superAbilities && you.superAbility === 0;
+    const price = t => Math.sqrt(t.aiValue + 1) * (t.aiValue > 20 ? Math.floor(t.aiValue / 10) : 1) / (1 + Math.floor(t.willingness / 50));
+    const weapon = copy.mainGroup !== 'Weapons' ? null : relation < ALLY && !diplomat ? 'refuses' : relation < CLOSE_RELATION ? 'more' : null;
+    return { times: price(copy) / price({ aiValue: 10, willingness: 50 }), weapon };
+  }
   // The technologies the trade window lists (exe 0x6BD0F2): the seller knows it, the buyer doesn't, and the seller's copy can be traded and fits
   // the buyer's ethics (0x465DC0).
   const SIDES = { Neutral: 0, Evil: 1, Good: 2 };
@@ -347,10 +357,11 @@
       const relation = you.relations[c.number], state = talk(save, c), sells = state.can ? tradeable(save, c, you) : [], lacks = state.can ? tradeable(save, you, c) : [];
       for (const [list, map, owner] of [[sells, get, you], [lacks, give, c]]) for (const t of list) {
         const effects = techEffects(save, owner, t.number, names), key = [t.number, effects.bonuses.join()].join('|');
-        if (!map.has(key)) map.set(key, { names: [], number: t.number, ...effects, civs: [] });
+        if (!map.has(key)) map.set(key, { names: [], number: t.number, ...effects, civs: [], asks: {} });
         const row = map.get(key);
         if (!row.names.includes(t.name)) row.names.push(t.name);
         row.civs.push(c.name);
+        if (map === get) row.asks[c.name] = asking(save, c, t);
       }
       return { name: c.name, relation, war: relation === WAR, talk: state, get: sells.length, give: lacks.length };
     }).sort((a, b) => b.war - a.war || b.relation - a.relation || a.name.localeCompare(b.name));
@@ -362,7 +373,7 @@
       dead: others.filter(c => c.dead).map(c => c.name), unmet: save.civs.filter(c => c.id !== 0 && !c.dead && !pirates(c) && you.relations[c.number] === 0).length };
   }
 
-  const api = { SNOOZE, obsolete, chosen, gameId, talk, tradeable, techEffects, diplomacy, playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  const api = { SNOOZE, obsolete, chosen, gameId, asking, talk, tradeable, techEffects, diplomacy, playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -257,6 +257,14 @@ Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price 
 - The buyer gets all the ability bonuses at once, without a building (0x4666D0, 0x45FC70). They come from the buyer's own copy. A technology
   outside the buyer's tree is added to it from the main list (0x4BB260).
 - It doesn't count toward the technology cost steps.
+- Price of a technology (0x6B717A) = sqrt(AI value + 1) × (cost to research, with the first required technologies that you miss, + 55), at most
+  50000. Then × floor(AI value / 10) when the AI value is over 20, and / (1 + floor(willingness / 50)). Ally: half. At war, when they are stronger: × 10.
+- Weapons (main group) that cost more than 500: × 5 below Close. Refused at any price when you are the strongest civilization, the
+  relation is below Ally and you don't have Super Diplomat (0x6B7289). Defenses over 500: × 2 below Close.
+- Willingness is a fixed value of the rules. 1 to 39, or an AI value over 25, only changes the text of a refusal. Between AI civilizations,
+  1 to 49 stops the trade (0x432B83).
+- The page shows the multiple of the usual price (AI value 10, willingness 50). The price in bc is open: the worth of your offer depends on
+  Diplomacy, ethics and military strength (0x6B83A4).
 - No number of deals was found in the code that runs a deal (0x6BBF70) or values an offer (0x6B7BD0 to 0x6B86E1); only the turn of the last
   deal is kept (+70888). The value depends on the relation, ethics, military strength and a distrust factor (+72744), not on earlier deals.
 - The Trade line in the foreign report (0x42A490) is about trade routes: their income, and its share of the civilization's income. Deals don't count.

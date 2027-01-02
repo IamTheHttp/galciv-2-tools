@@ -100,7 +100,7 @@ After the list: sized records (your civilization has one list more), then the si
 ## Technologies (TechDefs, TechTrees)
 Eight texts (internal name, name, icon, description, two groups, two more), then ints: number, 40, ten required technologies (-1 none),
 cost, AI value, 152, 38 ability bonuses by slot, ethics (0 neutral, 1 evil, 2 good, 3 all), hidden, usable, `CanBeTraded`, `CanBeStolen`.
-A civilization's copy in TechTrees has more: `WillingnessToTrade`, the inventor, two values, and 1 = can be sold when brokering is off.
+A civilization's copy in TechTrees has more: `WillingnessToTrade` (0 to 100, the same through a game), the inventor, two values, and 1 = can be sold when brokering is off.
 Writer: exe 0x71D4C0.
 
 ## Component Defs

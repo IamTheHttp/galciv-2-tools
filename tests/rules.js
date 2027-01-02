@@ -86,6 +86,15 @@ const since = (turns, relation, superAbility) => {
 };
 assert.deepStrictEqual([since(0, 5, 0), since(3, 5, 0), since(4, 5, 0), since(0, 1, 0), since(0, 5, 1), since(0, 1, 1), since(16, 1, 1), since(0, 9, 1)], [4, 1, 0, 8, 8, 16, 0, 0]);
 
+// What each civilization asks. Close (the Altarians) lifts the extra price for weapons; without Super Diplomat, only an ally never refuses them.
+const { asking } = require('../src/formulas.js');
+const asks = (tech, civ) => { const a = row(tech).asks[civ]; return [Math.round(a.times * 10) / 10, a.weapon]; };
+assert.deepStrictEqual([asks('Basic Logistics', 'Thalan Empire'), asks('Xeno Industrial Theory', 'Torian Confederation'), asks('Xeno Industrial Theory', 'Drath Legion'), asks('Counter Espionage', 'Krynn Consulate')],
+  [[7.5, null], [5.4, null], [3.1, null], [2.8, null]]);
+assert.deepStrictEqual([asks('Basic Railguns', 'Altarian Resistance'), asks('Basic Railguns', 'Drath Legion')], [[1, null], [1, 'more']]);
+const gun = late.techTrees[1].copies.find(t => t.mainGroup === 'Weapons'), plain = (relation, superAbility) => asking({ ...late, civs: [{ ...late.civs[0], superAbility, relations: late.civs[0].relations.map(() => relation) }] }, late.civs[1], gun).weapon;
+assert.deepStrictEqual([plain(8, 1), plain(9, 1), plain(7, 0), plain(8, 0)], ['refuses', null, 'more', null]);
+
 // Obsolete technologies, and your choices.
 const { chosen, gameId } = require('../src/formulas.js');
 const old = Object.fromEntries(peace.get.filter(t => t.obsolete).map(t => [t.name, t.obsolete]));

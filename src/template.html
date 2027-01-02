@@ -148,7 +148,7 @@ tbody td:first-child { white-space: nowrap; }
     <table class="text" id="civs"><thead><tr><th>Civilization</th><th>Relation</th><th>Talks to you</th><th>You can get</th><th>You can offer</th></tr></thead><tbody></tbody></table>
     <div id="trade">
       <h3>Technologies you can get</h3>
-      <p class="muted">From the civilizations that talk to you now. The price is not known: the AI can refuse.</p>
+      <p class="muted">From the civilizations that talk to you now. No price is shown: the AI can refuse an offer that is too low. ~N× = it asks about N times the usual price.</p>
       <table class="text techs"><thead><tr><th>Technology</th><th>What it does</th><th>From</th></tr></thead><tbody id="get"></tbody></table>
       <details id="unshown"><summary>Not shown (<span id="unshownCount"></span>)</summary>
       <table class="text techs"><thead><tr><th>Technology</th><th>Why, and what it does</th><th>From</th></tr></thead><tbody id="hiddenTechs"></tbody></table></details>
@@ -355,7 +355,15 @@ function showDiplomacy() {
     if (t.description) does.append(el('div', t.description, 'muted'));
     const name = el('td', t.name), buttons = actions(t);
     if (buttons.length) { const div = el('div', '', 'choice'); div.append(...buttons); name.append(div); }
-    return row([name, does, el('td', t.civs.join(', '))]);
+    const civs = el('td', '');
+    for (const c of t.civs) {
+      const a = t.asks[c], div = el('div', c), times = a ? Math.round(a.times) : 0;
+      if (times >= 2) div.append(el('span', ` asks ~${times}×`, 'amber', `About ${times} times the usual price for a technology of this cost. From the game's code, not checked in the game.`));
+      if (a && a.weapon) div.append(el('span', a.weapon === 'refuses' ? ' ~may refuse' : ' ~may ask 5× more', a.weapon === 'refuses' ? 'red' : 'muted',
+        a.weapon === 'refuses' ? 'A weapon that costs more than 500: a civilization that isn\'t your ally refuses it when you are the strongest.' : 'A weapon that costs more than 500: 5 times the price while the relation is below Close.'));
+      civs.append(div);
+    }
+    return row([name, does, civs]);
   }) : [row([el('td', 'None', 'muted'), el('td', ''), el('td', '')])]));
   $('trade').hidden = !d.civs.some(c => c.talk.can);
   fill('get', shown, t => [button(`Snooze ${GC2Formulas.SNOOZE} turns`, `Hide ${t.name} for ${GC2Formulas.SNOOZE} turns`, () => choose(t.number, save.turn + GC2Formulas.SNOOZE)),
