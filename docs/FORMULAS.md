@@ -182,6 +182,8 @@ From the exe; not checked against a battle. Fleets: 0x495210. One attacking ship
 - The defense rolls 0..matching + sqrt(0..the other two together). Damage = attack roll - defense roll, at least 0.
 - Each shot takes its attack roll from the matching defense, or from the larger other one when it is 0. It is full again in the next round.
 - The next weapon goes to the next target when one is destroyed.
+- The battle log (0x701560, 0x5CC820) has one line per ship and target, not per weapon: the sum of the damage after defense, in red when it
+  destroys the target. It can be more than the target's hit points; the rest is lost. Weapons left after a kill make a new line.
 - The end: one side is gone. If both are, the ship with the most maximum hit points stays with 1. Fleets stop after 300 rounds.
 - Module bonuses in %: always, in your own territory, for the fleet, and for the fleet in round 1 (0x703630, 0x703930).
 
