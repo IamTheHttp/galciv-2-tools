@@ -13,6 +13,8 @@
     15: 'Cakewalk', 20: 'Easy', 30: 'Simple', 40: 'Beginner', 50: 'Normal', 65: 'Challenging', 80: 'Tough',
     85: 'Painful', 95: 'Crippling', 100: 'Masochistic', 120: 'Obscene', 150: 'Suicidal',
   };
+  // The side of a civilization (+70128); None = not chosen yet.
+  const ETHICS = ['Good', 'Neutral', 'Evil', 'None'];
   const ABILITY_COUNT = 38;
   // Slot -> name, only for the slots matched in docs/SAVE_FORMAT.md.
   const ABILITY_NAMES = {
@@ -118,18 +120,34 @@
       return { list, end: o };
     }
 
+    // A technology after its eight texts: number, 40, ten required technologies, cost, AI value, 152, 38 ability bonuses, ethics
+    // (0 neutral, 1 evil, 2 good, 3 all), hidden, usable, CanBeTraded, CanBeStolen (writer: exe 0x71D4C0).
+    function techFields(t, number) {
+      const at = k => i32(t.end + 4 * k), flag = k => { check(at(k) === 0 || at(k) === 1, `Technology ${t.list[0]}: field ${k} is ${at(k)}, not 0 or 1`); return at(k) === 1; };
+      check(at(1) === 40 && at(14) === 152 && at(53) >= 0 && at(53) <= 3, `Technology ${t.list[0]} has an unexpected layout`);
+      const bonuses = Array.from({ length: ABILITY_COUNT }, (_, k) => at(15 + k));
+      check(bonuses.every(v => Math.abs(v) <= 1000), `Technology ${t.list[0]}: a bonus is out of range`);
+      return { number, description: t.list[3], group: t.list[4], bonuses, ethics: at(53), hidden: flag(54), usable: flag(55), canBeTraded: flag(56) };
+    }
     const techStart = find('TechDefs', 0);
     const techs = chain(techStart + 24, u32(techStart + 20), 'TechDefs').list.map((r, k) => {
       const t = texts(r.start, 8);
       check(t.end + 236 === r.start + r.size && i32(t.end) === k, `Technology ${k} has an unexpected layout`);
-      return { internalName: t.list[0], name: t.list[1] || t.list[0] };
+      return { ...techFields(t, k), internalName: t.list[0], name: t.list[1] || t.list[0] };
     });
     // One tree per civilization, in the order of the Civs section: label, int 0, count, technologies.
     const treeStart = find('TechTrees', 0);
     const techTrees = chain(treeStart + 24, u32(treeStart + 20), 'TechTrees').list.map(r => {
       const label = str(r.start), tree = chain(label.end + 8, u32(label.end + 4), label.value);
       check(tree.end === r.start + r.size, label.value + ' does not end at its size');
-      return { label: label.value, techs: tree.list.map(t => str(t.start).value), names: tree.list.map(t => texts(t.start, 2).list[1]) };
+      // The civilization's own copy of each technology: after the fields of techFields, its willingness, inventor, two values and canBeBrokered.
+      const copies = tree.list.map(x => {
+        const t = texts(x.start, 8), number = i32(t.end), last = i32(x.start + x.size - 4);
+        check(t.end + 252 === x.start + x.size && techs[number] && techs[number].internalName === t.list[0], `${label.value}: ${t.list[0]} has an unexpected layout`);
+        check(last === 0 || last === 1, `${label.value}: ${t.list[0]} has an unexpected last field`);
+        return { ...techFields(t, number), internalName: t.list[0], name: t.list[1] || t.list[0], canBeBrokered: last === 1 };
+      });
+      return { label: label.value, copies, techs: copies.map(t => t.internalName), names: tree.list.map(t => texts(t.start, 2).list[1]) };
     });
 
     const typeStart = find('ResourceTypes', 0);
@@ -151,6 +169,21 @@
         defense: { armor: f32(at(61)), shields: f32(at(62)), pointDefense: f32(at(63)) } };
     });
 
+    // Ship components: size, count, then per component its name, its size in bytes, the number of fields, and each field as two texts.
+    const componentStart = find('Component Defs', 0), shipComponents = [], techNames = new Set(techs.map(t => t.internalName));
+    let componentAt = componentStart + 28;
+    for (let n = u32(componentStart + 24); n > 0; n--) {
+      const name = str(componentAt), end = name.end + 4 + u32(name.end), row = { name: name.value };
+      let p = name.end + 8;
+      for (let k = u32(name.end + 4); k > 0; k--) { const t = texts(p, 2); row[t.list[0]] = t.list[1]; p = t.end; }
+      check(p === end, `Ship component ${name.value} does not end at its size`);
+      const tech = row.Tech_Requirement;
+      check(!tech || tech === 'ImpossibleTech' || techNames.has(tech), `Ship component ${name.value} needs an unknown technology`);
+      shipComponents.push(row);
+      componentAt = p;
+    }
+    check(componentAt === componentStart + 24 + u32(componentStart + 20), 'The ship components do not end at their size');
+
     const improvements = rules('ImprovementDB');
     const improvementNames = new Set(improvements.map(r => r.S_InternalName));
     const game = find('Game', 0);
@@ -164,6 +197,27 @@
       if (text.endsWith('Twilight of the Arnor')) { version = text; mark(o - 4, 4 + length); }
     }
     check(version === VERSION, `The save is from "${version}"; the parser is checked only on "${VERSION}"`);
+
+    const turn = i32(game + 0x64), options = gameOptions(game);
+    check(turn >= 0 && turn < 10000, `The turn is ${turn}`);
+
+    // The game options, after the fields at the start of the section (writer: exe 0x4E6590). Every block has its size before it.
+    function gameOptions(start) {
+      let p = start + 0x88;
+      const ints = n => { p += 4 * n; return i32(p - 4); };
+      const block = (size, times = 1) => { check(u32(p) === size, `Game: a block has ${u32(p)} bytes, not ${size}`); p += 4 + size * times; };
+      const numbers = () => { const n = u32(p); check(n < 10000, 'Game: a list is too long'); p += 4 + 4 * n; };
+      const text = () => { p = str(p).end; };
+      const named = () => { const n = u32(p); check(n < 10000, 'Game: a list is too long'); p += 4; for (let k = 0; k < n; k++) { text(); p += 12; } };
+      const flag = (v, name) => { check(v === 0 || v === 1, `The game option ${name} is ${v}, not 0 or 1`); return v === 1; };
+      block(1936, 2);
+      check(i32(p + 12) === techs.length, 'Game: the number of technologies does not fit the rules');
+      ints(10); block(7040); numbers(); numbers(); block(4000); block(200); ints(2); block(24);
+      const noBrokering = flag(ints(5), 'DisableTechBrokering');
+      text(); ints(2); block(152); text(); ints(2); named(); named(); text(); text(); ints(3); text(); ints(1);
+      check(u32(p) === 28, 'Game: the options have an unexpected size');
+      return { noBrokering, noTechTrading: flag(i32(p + 4), 'DisableTechTrading'), superAbilities: flag(i32(p + 16), 'SuperAbilities') };
+    }
 
     // After two map sizes, per civilization: a count, then the tile, value and radius of each colony.
     const influenceMap = [], zoc = find('ZOC Map', game), zocEnd = zoc + 24 + u32(zoc + 20);
@@ -293,6 +347,26 @@
       check(lists.length === 1, `${text[0]}: ${lists.length} lists of known technologies`);
       mark(lists[0], 4);
       for (let k = 0; k < techs.length; k++) if (i32(lists[0] + 4 + 4 * k) === -1) known.push(k);
+      // The side chosen with Xeno Ethics (+70128), after the lists that follow the known technologies (reader: exe 0x469B2F to 0x46A04A).
+      const recordEnd = r.start + r.size;
+      let q = lists[0] + 4 + size;
+      const sized = n => { for (; n > 0; n--) { q += 4 + u32(q); check(q < recordEnd, `${text[0]}: a list passes the end of the record`); } };
+      const counted = () => { q += 4; sized(u32(q - 4)); };
+      counted();
+      if (id === 0) counted();
+      counted(); counted(); counted(); sized(1);
+      q += 4 + u32(q);
+      check(q + 4 < recordEnd, `${text[0]}: a list passes the end of the record`);
+      const ethicsSide = ETHICS[i32(q)];
+      check(ethicsSide, `${text[0]}: ethics ${i32(q)} is out of range`);
+      // The last field: the turn of the last talk with each civilization (+70888).
+      check(u32(recordEnd - 148) === 144, `${text[0]}: the record does not end with the turns of the last talks`);
+      const lastTalk = Array.from({ length: 36 }, (_, k) => i32(recordEnd - 144 + 4 * k));
+      check(lastTalk.every(v => v >= 0 && v <= turn), `${text[0]}: a talk is later than the turn ${turn}`);
+      const superAbility = i32(race.end + 4), dead = i32(party + 58);
+      check(u32(party - 4) === 50 && (dead === 0 || dead === 1), `${text[0]}: "destroyed" is ${dead}, not 0 or 1`);
+      const ethicsValue = i32(party + 54);
+      check(ethicsValue >= 0 && ethicsValue <= 100, `${text[0]}: the ethics value is ${ethicsValue}`);
       check(researched >= 0 && researched <= known.length, `${text[0]}: ${researched} researched technologies of ${known.length} known`);
       let end = party;
       while (bytes[end]) end++;
@@ -312,6 +386,7 @@
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
         incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known, researched,
+        ethicsSide, ethicsValue, lastTalk, superAbility, dead: dead === 1,
       };
     });
 
@@ -370,8 +445,8 @@
     const difficultyValue = i32(game + 0x74);
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
-    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, sensors, visible, allVisible, planets, stars, civs, colonies, ships, improvements,
-      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
+    return { version, year: i32(game + 0x5C + 16), turn, options, difficulty, influenceMap, sensors, visible, allVisible, planets, stars, civs, colonies, ships, improvements,
+      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, shipComponents, starbases, raw };
   }
 
   const api = { parse, DIFFICULTIES, ABILITY_NAMES, RELATIONS };

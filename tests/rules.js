@@ -60,3 +60,29 @@ assert.deepStrictEqual([at(0), at(15), at(16), at(25), at(26), at(50)].map(x => 
 assert.strictEqual(at(51), null);
 assert.strictEqual(techPrice(0, 86).other, 0.5);
 console.log('tech cost leaps match');
+
+// Diplomacy: wars, who talks to you, and the technologies of the trade window.
+const { diplomacy, talk, techEffects } = require('../src/formulas.js'), { ABILITY_NAMES } = require('../src/gc2save.js');
+for (const f of fs.readdirSync(path.join(__dirname, '../local-data/saves')).filter(x => x.endsWith('.sav'))) {
+  const x = load(f);
+  assert.deepStrictEqual(x.options, { noBrokering: false, noTechTrading: false, superAbilities: true }, f);
+  for (const c of x.civs) assert(c.number === 26 || c.dead === !x.colonies.some(k => k.owner === c.id), `${f}: ${c.name} is destroyed and has colonies, or the reverse`);
+}
+assert.deepStrictEqual([load('turn1.sav').turn, load('turn2.sav').turn, war.turn, late.turn], [0, 1, 118, 154]);
+// cap.sav: at war with the Yor, and no Universal Translator, so nobody talks.
+const cold = diplomacy(war, ABILITY_NAMES);
+assert.deepStrictEqual([cold.civs.filter(c => c.war).map(c => c.name), cold.translator, cold.get, cold.civs.some(c => c.talk.can)], [['Yor Collective'], false, [], false]);
+const peace = diplomacy(late, ABILITY_NAMES), row = name => peace.get.find(t => t.names.includes(name));
+assert.deepStrictEqual([peace.dead, peace.unmet, peace.civs.filter(c => c.war).length, peace.civs.every(c => c.talk.can)], [['Drengin Empire'], 0, 0, true]);
+assert.deepStrictEqual([row('Hyper Mainframes').bonuses, row('Hyper Mainframes').civs], [['Research +5'], ['Yor Collective']]);
+assert.deepStrictEqual(['Basic Railguns', 'Advanced Railguns'].map(n => row(n).parts), [['Railgun: 1 attack, size 12'], ['Railgun MK III: 1 attack, size 8']]);
+assert(peace.get.every(t => !late.civs[0].known.includes(t.number)) && !row('Technology Victory'));
+assert.strictEqual(diplomacy(load('newgame.sav'), ABILITY_NAMES).unmet, 3);
+assert.deepStrictEqual(techEffects(late, late.civs[0], late.techs.findIndex(t => t.internalName === 'UniversalTranslator'), ABILITY_NAMES).bonuses, ['Diplomacy +5']);
+// The wait after a deal: 8 turns, 16 at war, half for Super Diplomat, none for an ally.
+const since = (turns, relation, superAbility) => {
+  const you = { ...late.civs[0], superAbility, lastTalk: late.civs[0].lastTalk.map(() => late.turn - turns), relations: late.civs[0].relations.map(() => relation) };
+  return talk({ ...late, civs: [you, ...late.civs.slice(1)] }, late.civs[1]).left;
+};
+assert.deepStrictEqual([since(0, 5, 0), since(3, 5, 0), since(4, 5, 0), since(0, 1, 0), since(0, 5, 1), since(0, 1, 1), since(16, 1, 1), since(0, 9, 1)], [4, 1, 0, 8, 8, 16, 0, 0]);
+console.log('diplomacy matches');

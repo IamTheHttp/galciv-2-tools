@@ -14,6 +14,8 @@ Little-endian, not compressed, not encrypted. `src/gc2save.js` reads it.
 | Offset | Field | Status |
 |---|---|---|
 | section + 0x6C | year | confirmed (2227) |
+| section + 0x64 | turn, from 0 | 0 on `turn1.sav`, 1 on `turn2.sav`; rises with the year on 16 saves |
+| after the blocks from + 0x88 | options: technology brokering off; then, in a block of 28 bytes: technology trading off (1st int), super abilities (4th) | writer: exe 0x4E6590; every block size fits on 16 saves; all have trading on |
 | section + 0x74 | difficulty: 40 = Beginner, AI intelligence Sub-Normal | inferred: matches one game; the other levels are the wiki's values |
 
 ## Planets (offsets after the name string at record + 4)
@@ -92,6 +94,19 @@ The type is checked on one resource: type 4, Happy Gas, gave the player +5 moral
 In each Civs record, after the ability bonuses: the size in bytes (4 x the number of TechDefs), then one int per technology: -1 =
 known (exe 0x46E840), else the research points so far. All 9 saves have exactly one such list per civilization.
 
+After the list: sized records (your civilization has one list more), then the side chosen with Xeno Ethics: 0 good, 1 neutral, 2 evil,
+3 not chosen (reader: exe 0x469B2F). All are 3 on 16 saves.
+
+## Technologies (TechDefs, TechTrees)
+Eight texts (internal name, name, icon, description, two groups, two more), then ints: number, 40, ten required technologies (-1 none),
+cost, AI value, 152, 38 ability bonuses by slot, ethics (0 neutral, 1 evil, 2 good, 3 all), hidden, usable, `CanBeTraded`, `CanBeStolen`.
+A civilization's copy in TechTrees has more: `WillingnessToTrade`, the inventor, two values, and 1 = can be sold when brokering is off.
+Writer: exe 0x71D4C0.
+
+## Component Defs
+After the 16-byte name: int 0, size, count, then per ship component its name, its size in bytes, the number of fields, and each field as
+two texts. `Tech_Requirement` is a technology's internal name. All 477 end exactly at their size.
+
 ## Starbases
 A starbase is a record of the Ships section. It holds: the number of module types (98), the size in bytes, one int per module
 (1 = installed), then the starbase's type.
@@ -110,6 +125,14 @@ Every ship and starbase, from the end of its name. Checked on 15 saves:
 A Civs record starts with the civilization's number: its place in the list, but 26 for the Pirates. At 20032 bytes after the
 research advantage text: 36 ints, the relation to each number (exe 0x46CF30). 0 Unknown, 1 At War, 2 Hostile, 3 Unfriendly, 4 Cool,
 5 Neutral, 6 Warm, 7 Friendly, 8 Close, 9 Ally. War is 1 on both sides; the Pirates are at war with everyone.
+0 = not met.
+
+| Offset | Field | Status |
+|---|---|---|
+| end of the race text + 4 | super ability: 0 Super Diplomat, -1 none | exe 0x46D270: 0 picks the "Diplomat" texts |
+| party name + 54 | ethics value, 0 evil to 100 good | 99 Altarian, 1 Drengin |
+| party name + 58 | 1 = destroyed | 1 only for the Drengin on `republic.sav`, who have no colonies |
+| last 144 bytes of the record | 36 ints: the turn of the last deal or declaration of war with each number | exe 0x46AEF2; never later than the turn |
 
 ## FOW Map
 Your fog of war (exe 0x6D30A0). After the 16-byte name: int 0, size, two map sizes (60, 60), the sector size (15), 1 = everything is

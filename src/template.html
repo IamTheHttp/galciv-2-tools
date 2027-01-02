@@ -45,7 +45,12 @@ select { font: inherit; color: var(--ink); background: var(--panel); border: 1px
 h2 { font-size: 16px; margin: 22px 0 2px; }
 .text th { padding: 7px 10px; }
 .text th, .text td { text-align: left; vertical-align: top; }
+h3 { font-size: 14px; margin: 14px 0 2px; }
 p.muted { margin: 0 0 8px; }
+.techs td:first-child { width: 20%; } .techs td:last-child { width: 24%; }
+.techs tbody td:first-child { white-space: normal; }
+summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; color: var(--accent); }
+@media (max-width: 640px) { #civs, .techs { font-size: 12px; } #civs th, #civs td, .techs th, .techs td { padding: 5px 4px; } #civs tbody td:first-child { white-space: normal; } }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 th:first-child, td:first-child { text-align: left; }
@@ -135,6 +140,16 @@ tbody td:first-child { white-space: nowrap; }
       <span class="muted">~ = estimate · – = not used</span>
     </div>
     <table id="main"><thead><tr id="groups"></tr><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
+    <h2 id="diplomacy">Diplomacy</h2>
+    <p id="peace" class="muted"></p>
+    <table class="text" id="civs"><thead><tr><th>Civilization</th><th>Relation</th><th>Talks to you</th><th>You can get</th><th>You can offer</th></tr></thead><tbody></tbody></table>
+    <div id="trade">
+      <h3>Technologies you can get</h3>
+      <p class="muted">From the civilizations that talk to you now. The price is not known: the AI can refuse.</p>
+      <table class="text techs"><thead><tr><th>Technology</th><th>What it does</th><th>From</th></tr></thead><tbody id="get"></tbody></table>
+      <details><summary>Technologies you can offer (<span id="offers"></span>)</summary>
+      <table class="text techs"><thead><tr><th>Technology</th><th>What it does for them</th><th>To</th></tr></thead><tbody id="give"></tbody></table></details>
+    </div>
     <h2>Starbase modules</h2>
     <p class="muted">One Constructor adds one module.</p>
     <table class="text"><thead><tr><th>Starbase</th><th>Installed</th><th>You can add now</th><th>Next, with a new technology</th></tr></thead><tbody id="bases"></tbody></table>
@@ -300,6 +315,33 @@ function render() {
     baseInfluence: sum('baseInfluence').toFixed(1), totalInfluence: sum('totalInfluence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
+// Diplomacy: who you have met, who talks to you, and the technologies of the trade window.
+function showDiplomacy() {
+  const d = GC2Formulas.diplomacy(save, GC2Save.ABILITY_NAMES), wars = d.civs.filter(c => c.war).map(c => c.name), turns = n => `${n} turn${n === 1 ? '' : 's'}`;
+  const row = cells => { const tr = document.createElement('tr'); tr.append(...cells); return tr; };
+  $('peace').replaceChildren(wars.length ? el('span', `At war with ${wars.join(', ')}`, 'red') : el('span', 'Not at war with any civilization', 'green'),
+    [d.pirates ? ' · The Pirates are at war with everyone' : '', d.dead.length ? ` · Destroyed: ${d.dead.join(', ')}` : '', d.unmet ? ` · Not met yet: ${d.unmet}` : ''].join(''));
+  $('civs').hidden = !d.civs.length;
+  $('civs').tBodies[0].replaceChildren(...d.civs.map(c => {
+    const status = c.talk.can ? ['Yes', 'green'] : c.talk.left === null ? ['No: you need Universal Translator', 'red'] : [`In ~${turns(c.talk.left)}`, 'amber'];
+    return row([el('td', c.name), el('td', GC2Save.RELATIONS[c.relation], c.war || c.relation === 2 ? 'red' : c.relation >= 7 ? 'green' : ''),
+      el('td', ...status, 'After a deal or a declaration of war, a civilization doesn\'t talk to you for 8 turns, or 16 at war. Super Diplomat halves it. From the game\'s code, not checked in the game.'),
+      ...[c.get, c.give].map(n => el('td', c.talk.can ? n : '–', c.talk.can ? '' : 'muted'))]);
+  }));
+  const fill = (id, techs) => $(id).replaceChildren(...(techs.length ? techs.map(t => {
+    const does = el('td', ''), line = (label, items) => { if (items.length) { const div = el('div', ''); div.append(el('b', label), items.join(' · ')); does.append(div); } };
+    line('', t.bonuses);
+    line('Buildings: ', t.buildings);
+    line('Ships: ', t.parts);
+    line('Starbases: ', t.modules.map(moduleText));
+    if (t.description) does.append(el('div', t.description, 'muted'));
+    return row([el('td', t.name), does, el('td', t.civs.join(', '))]);
+  }) : [row([el('td', 'None', 'muted'), el('td', ''), el('td', '')])]));
+  $('trade').hidden = !d.civs.some(c => c.talk.can);
+  fill('get', d.get);
+  fill('give', d.give);
+  $('offers').textContent = d.give.length;
+}
 const TITLE = document.title;
 function alertEnemies() {
   const groups = save ? GC2Formulas.enemyShips(save) : [], count = groups.reduce((a, g) => a + g.ships.length, 0), ul = document.createElement('ul');
@@ -350,6 +392,7 @@ function load(buffer) {
     render();
     alertEnemies();
     showLeap();
+    showDiplomacy();
     showLevels(save.difficulty);
     $('drop').hidden = true;
     $('view').hidden = false;

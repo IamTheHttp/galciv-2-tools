@@ -5,8 +5,7 @@ What the other files don't say. Rules of the game: `FORMULAS.md`. Save layout: `
 ## Publishing
 - The page is https://iamthehttp.github.io/galciv-2-tools/ (repo `IamTheHttp/galciv-2-tools`, Pages from `main`, folder `/`).
   `#difficulty` opens the help page.
-- The player allowed publishing without asking in the session that built the viewer, on condition that the reply says what was
-  published. In a new session, ask once whether that still holds.
+- Publish as soon as the work is done, without asking. Say in the reply what was published.
 - Work in the worktree `../galciv2-web-assist-formulas` (branch `formulas`), then `git push origin formulas:main` and
   `git -C ../galciv2-web-assist merge --ff-only formulas`. Pages needs up to a minute or two: compare the live page with `index.html`.
 - Before a push: `python3 build.py`, then `tests/formulas.js`, `tests/rules.js`, `tests/strict.js` and `tests/parse.js` on
@@ -22,7 +21,8 @@ What the other files don't say. Rules of the game: `FORMULAS.md`. Save layout: `
 - Checks claims against the game and reports back. A claim that turns out wrong is corrected at the top of the next reply.
 - Page: always dark, strong contrast, short text, no sideways scrolling.
 - No information that the game hides from the player: no positions or types of things not explored, no unseen ships, no list of
-  what another civilization knows. Rules that hold for every game (which civilization's tree has a technology) are fine.
+  what another civilization knows, except what the trade window shows, and only for those who talk to you now. Count the
+  civilizations not met, don't name them. Rules that hold for every game (which civilization's tree has a technology) are fine.
 
 ## Reading the exe
 - `local-data/exe/` has the exe and its listing, `local-data/reference/` the community copies of `RaceConfig.xml` and `GC2Types.xml` and the text of
@@ -49,5 +49,5 @@ What the other files don't say. Rules of the game: `FORMULAS.md`. Save layout: `
   the hotkeys go on the page; whether to correct the "Free rush" text on the difficulty page (see "AI rush" in `FORMULAS.md`).
 - Not checked in a game: treaties, technology trading, ethics, AI rush, and whether Terran ships can use modules from traded technologies.
 - Unknown: which building the AI rush is for (civilization + 72040); what starbases cost to keep.
-- The parser doesn't read the ethics value or the technologies' bonuses; `tools/techs.js` finds the bonuses with a scan.
+- The parser reads only the trees of the civilizations in the save; `tools/techs.js` finds the others with a scan.
 - Offered and not answered, so don't start them unasked: a tourism share figure, a net income column.

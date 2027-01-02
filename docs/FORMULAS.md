@@ -244,9 +244,16 @@ Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price 
 - Price (0x726C80): economy 20 × the giver's tax + 500, half the first part above 80% tax; research 10 × (research spending ×
   (2 − research slider) + 100), × 3 from an AI. Before turn 100, without an alliance: 50,000, and 100 as the value of what you give.
 
+### Who talks to you (exe 0x4725A0): not checked in the game
+- You need Universal Translator; the other side's technologies don't matter.
+- After a deal (0x6BBF70) or a declaration of war (0x467200) a civilization doesn't talk for 8 turns, or 16 when you are at war. Super
+  Diplomat (the Terrans) halves both. An ally always talks. Whether a refused offer starts the wait isn't checked.
+- The relation doesn't stop the talk: a Hostile civilization talks too. How it changes the price is open.
+
 ### Trading technologies: from the exe; the player traded for Xeno Slavery and Xeno Geology
 - The trade window (0x6BD120) lists a technology when the seller knows it, the buyer doesn't, the seller's copy has `CanBeTraded`
-  (+412) and its ethics (+400: 0 neutral, 1 evil, 2 good, 3 all) fits the buyer (0x465DC0).
+  (+412) and its ethics (+400: 0 neutral, 1 evil, 2 good, 3 all) fits the buyer (0x465DC0). Before a side is chosen only 3 fits. Technology Victory is never listed.
+- With technology trading off the list is empty. With brokering off, the seller's copy also needs the flag at +444.
 - The buyer gets all the ability bonuses at once, without a building (0x4666D0, 0x45FC70). They come from the buyer's own copy. A technology
   outside the buyer's tree is added to it from the main list (0x4BB260).
 - It doesn't count toward the technology cost steps.

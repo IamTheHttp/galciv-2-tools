@@ -45,7 +45,12 @@ select { font: inherit; color: var(--ink); background: var(--panel); border: 1px
 h2 { font-size: 16px; margin: 22px 0 2px; }
 .text th { padding: 7px 10px; }
 .text th, .text td { text-align: left; vertical-align: top; }
+h3 { font-size: 14px; margin: 14px 0 2px; }
 p.muted { margin: 0 0 8px; }
+.techs td:first-child { width: 20%; } .techs td:last-child { width: 24%; }
+.techs tbody td:first-child { white-space: normal; }
+summary { cursor: pointer; font-weight: 600; margin: 14px 0 6px; color: var(--accent); }
+@media (max-width: 640px) { #civs, .techs { font-size: 12px; } #civs th, #civs td, .techs th, .techs td { padding: 5px 4px; } #civs tbody td:first-child { white-space: normal; } }
 table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 th:first-child, td:first-child { text-align: left; }
@@ -135,6 +140,16 @@ tbody td:first-child { white-space: nowrap; }
       <span class="muted">~ = estimate · – = not used</span>
     </div>
     <table id="main"><thead><tr id="groups"></tr><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="total"></tr></tfoot></table>
+    <h2 id="diplomacy">Diplomacy</h2>
+    <p id="peace" class="muted"></p>
+    <table class="text" id="civs"><thead><tr><th>Civilization</th><th>Relation</th><th>Talks to you</th><th>You can get</th><th>You can offer</th></tr></thead><tbody></tbody></table>
+    <div id="trade">
+      <h3>Technologies you can get</h3>
+      <p class="muted">From the civilizations that talk to you now. The price is not known: the AI can refuse.</p>
+      <table class="text techs"><thead><tr><th>Technology</th><th>What it does</th><th>From</th></tr></thead><tbody id="get"></tbody></table>
+      <details><summary>Technologies you can offer (<span id="offers"></span>)</summary>
+      <table class="text techs"><thead><tr><th>Technology</th><th>What it does for them</th><th>To</th></tr></thead><tbody id="give"></tbody></table></details>
+    </div>
     <h2>Starbase modules</h2>
     <p class="muted">One Constructor adds one module.</p>
     <table class="text"><thead><tr><th>Starbase</th><th>Installed</th><th>You can add now</th><th>Next, with a new technology</th></tr></thead><tbody id="bases"></tbody></table>
@@ -155,6 +170,8 @@ tbody td:first-child { white-space: nowrap; }
     15: 'Cakewalk', 20: 'Easy', 30: 'Simple', 40: 'Beginner', 50: 'Normal', 65: 'Challenging', 80: 'Tough',
     85: 'Painful', 95: 'Crippling', 100: 'Masochistic', 120: 'Obscene', 150: 'Suicidal',
   };
+  // The side of a civilization (+70128); None = not chosen yet.
+  const ETHICS = ['Good', 'Neutral', 'Evil', 'None'];
   const ABILITY_COUNT = 38;
   // Slot -> name, only for the slots matched in docs/SAVE_FORMAT.md.
   const ABILITY_NAMES = {
@@ -260,18 +277,34 @@ tbody td:first-child { white-space: nowrap; }
       return { list, end: o };
     }
 
+    // A technology after its eight texts: number, 40, ten required technologies, cost, AI value, 152, 38 ability bonuses, ethics
+    // (0 neutral, 1 evil, 2 good, 3 all), hidden, usable, CanBeTraded, CanBeStolen (writer: exe 0x71D4C0).
+    function techFields(t, number) {
+      const at = k => i32(t.end + 4 * k), flag = k => { check(at(k) === 0 || at(k) === 1, `Technology ${t.list[0]}: field ${k} is ${at(k)}, not 0 or 1`); return at(k) === 1; };
+      check(at(1) === 40 && at(14) === 152 && at(53) >= 0 && at(53) <= 3, `Technology ${t.list[0]} has an unexpected layout`);
+      const bonuses = Array.from({ length: ABILITY_COUNT }, (_, k) => at(15 + k));
+      check(bonuses.every(v => Math.abs(v) <= 1000), `Technology ${t.list[0]}: a bonus is out of range`);
+      return { number, description: t.list[3], group: t.list[4], bonuses, ethics: at(53), hidden: flag(54), usable: flag(55), canBeTraded: flag(56) };
+    }
     const techStart = find('TechDefs', 0);
     const techs = chain(techStart + 24, u32(techStart + 20), 'TechDefs').list.map((r, k) => {
       const t = texts(r.start, 8);
       check(t.end + 236 === r.start + r.size && i32(t.end) === k, `Technology ${k} has an unexpected layout`);
-      return { internalName: t.list[0], name: t.list[1] || t.list[0] };
+      return { ...techFields(t, k), internalName: t.list[0], name: t.list[1] || t.list[0] };
     });
     // One tree per civilization, in the order of the Civs section: label, int 0, count, technologies.
     const treeStart = find('TechTrees', 0);
     const techTrees = chain(treeStart + 24, u32(treeStart + 20), 'TechTrees').list.map(r => {
       const label = str(r.start), tree = chain(label.end + 8, u32(label.end + 4), label.value);
       check(tree.end === r.start + r.size, label.value + ' does not end at its size');
-      return { label: label.value, techs: tree.list.map(t => str(t.start).value), names: tree.list.map(t => texts(t.start, 2).list[1]) };
+      // The civilization's own copy of each technology: after the fields of techFields, its willingness, inventor, two values and canBeBrokered.
+      const copies = tree.list.map(x => {
+        const t = texts(x.start, 8), number = i32(t.end), last = i32(x.start + x.size - 4);
+        check(t.end + 252 === x.start + x.size && techs[number] && techs[number].internalName === t.list[0], `${label.value}: ${t.list[0]} has an unexpected layout`);
+        check(last === 0 || last === 1, `${label.value}: ${t.list[0]} has an unexpected last field`);
+        return { ...techFields(t, number), internalName: t.list[0], name: t.list[1] || t.list[0], canBeBrokered: last === 1 };
+      });
+      return { label: label.value, copies, techs: copies.map(t => t.internalName), names: tree.list.map(t => texts(t.start, 2).list[1]) };
     });
 
     const typeStart = find('ResourceTypes', 0);
@@ -293,6 +326,21 @@ tbody td:first-child { white-space: nowrap; }
         defense: { armor: f32(at(61)), shields: f32(at(62)), pointDefense: f32(at(63)) } };
     });
 
+    // Ship components: size, count, then per component its name, its size in bytes, the number of fields, and each field as two texts.
+    const componentStart = find('Component Defs', 0), shipComponents = [], techNames = new Set(techs.map(t => t.internalName));
+    let componentAt = componentStart + 28;
+    for (let n = u32(componentStart + 24); n > 0; n--) {
+      const name = str(componentAt), end = name.end + 4 + u32(name.end), row = { name: name.value };
+      let p = name.end + 8;
+      for (let k = u32(name.end + 4); k > 0; k--) { const t = texts(p, 2); row[t.list[0]] = t.list[1]; p = t.end; }
+      check(p === end, `Ship component ${name.value} does not end at its size`);
+      const tech = row.Tech_Requirement;
+      check(!tech || tech === 'ImpossibleTech' || techNames.has(tech), `Ship component ${name.value} needs an unknown technology`);
+      shipComponents.push(row);
+      componentAt = p;
+    }
+    check(componentAt === componentStart + 24 + u32(componentStart + 20), 'The ship components do not end at their size');
+
     const improvements = rules('ImprovementDB');
     const improvementNames = new Set(improvements.map(r => r.S_InternalName));
     const game = find('Game', 0);
@@ -306,6 +354,27 @@ tbody td:first-child { white-space: nowrap; }
       if (text.endsWith('Twilight of the Arnor')) { version = text; mark(o - 4, 4 + length); }
     }
     check(version === VERSION, `The save is from "${version}"; the parser is checked only on "${VERSION}"`);
+
+    const turn = i32(game + 0x64), options = gameOptions(game);
+    check(turn >= 0 && turn < 10000, `The turn is ${turn}`);
+
+    // The game options, after the fields at the start of the section (writer: exe 0x4E6590). Every block has its size before it.
+    function gameOptions(start) {
+      let p = start + 0x88;
+      const ints = n => { p += 4 * n; return i32(p - 4); };
+      const block = (size, times = 1) => { check(u32(p) === size, `Game: a block has ${u32(p)} bytes, not ${size}`); p += 4 + size * times; };
+      const numbers = () => { const n = u32(p); check(n < 10000, 'Game: a list is too long'); p += 4 + 4 * n; };
+      const text = () => { p = str(p).end; };
+      const named = () => { const n = u32(p); check(n < 10000, 'Game: a list is too long'); p += 4; for (let k = 0; k < n; k++) { text(); p += 12; } };
+      const flag = (v, name) => { check(v === 0 || v === 1, `The game option ${name} is ${v}, not 0 or 1`); return v === 1; };
+      block(1936, 2);
+      check(i32(p + 12) === techs.length, 'Game: the number of technologies does not fit the rules');
+      ints(10); block(7040); numbers(); numbers(); block(4000); block(200); ints(2); block(24);
+      const noBrokering = flag(ints(5), 'DisableTechBrokering');
+      text(); ints(2); block(152); text(); ints(2); named(); named(); text(); text(); ints(3); text(); ints(1);
+      check(u32(p) === 28, 'Game: the options have an unexpected size');
+      return { noBrokering, noTechTrading: flag(i32(p + 4), 'DisableTechTrading'), superAbilities: flag(i32(p + 16), 'SuperAbilities') };
+    }
 
     // After two map sizes, per civilization: a count, then the tile, value and radius of each colony.
     const influenceMap = [], zoc = find('ZOC Map', game), zocEnd = zoc + 24 + u32(zoc + 20);
@@ -435,6 +504,26 @@ tbody td:first-child { white-space: nowrap; }
       check(lists.length === 1, `${text[0]}: ${lists.length} lists of known technologies`);
       mark(lists[0], 4);
       for (let k = 0; k < techs.length; k++) if (i32(lists[0] + 4 + 4 * k) === -1) known.push(k);
+      // The side chosen with Xeno Ethics (+70128), after the lists that follow the known technologies (reader: exe 0x469B2F to 0x46A04A).
+      const recordEnd = r.start + r.size;
+      let q = lists[0] + 4 + size;
+      const sized = n => { for (; n > 0; n--) { q += 4 + u32(q); check(q < recordEnd, `${text[0]}: a list passes the end of the record`); } };
+      const counted = () => { q += 4; sized(u32(q - 4)); };
+      counted();
+      if (id === 0) counted();
+      counted(); counted(); counted(); sized(1);
+      q += 4 + u32(q);
+      check(q + 4 < recordEnd, `${text[0]}: a list passes the end of the record`);
+      const ethicsSide = ETHICS[i32(q)];
+      check(ethicsSide, `${text[0]}: ethics ${i32(q)} is out of range`);
+      // The last field: the turn of the last talk with each civilization (+70888).
+      check(u32(recordEnd - 148) === 144, `${text[0]}: the record does not end with the turns of the last talks`);
+      const lastTalk = Array.from({ length: 36 }, (_, k) => i32(recordEnd - 144 + 4 * k));
+      check(lastTalk.every(v => v >= 0 && v <= turn), `${text[0]}: a talk is later than the turn ${turn}`);
+      const superAbility = i32(race.end + 4), dead = i32(party + 58);
+      check(u32(party - 4) === 50 && (dead === 0 || dead === 1), `${text[0]}: "destroyed" is ${dead}, not 0 or 1`);
+      const ethicsValue = i32(party + 54);
+      check(ethicsValue >= 0 && ethicsValue <= 100, `${text[0]}: the ethics value is ${ethicsValue}`);
       check(researched >= 0 && researched <= known.length, `${text[0]}: ${researched} researched technologies of ${known.length} known`);
       let end = party;
       while (bytes[end]) end++;
@@ -454,6 +543,7 @@ tbody td:first-child { white-space: nowrap; }
         social: i32(party - 88), military: i32(party - 84), research: i32(party - 80),
         taxRate: percent(i32(party - 76), 'Tax rate'), capacity: percent(i32(party - 72), 'Capacity'),
         incomeTotal: i32(party + 0xBBCA), party: partyName, government, governmentLevel: i32(party - 12), abilities, earned, known, researched,
+        ethicsSide, ethicsValue, lastTalk, superAbility, dead: dead === 1,
       };
     });
 
@@ -512,8 +602,8 @@ tbody td:first-child { white-space: nowrap; }
     const difficultyValue = i32(game + 0x74);
     check(DIFFICULTIES[difficultyValue], `${difficultyValue} is not a known difficulty`);
     const difficulty = { value: difficultyValue, level: DIFFICULTIES[difficultyValue] };
-    return { version, year: i32(game + 0x5C + 16), difficulty, influenceMap, sensors, visible, allVisible, planets, stars, civs, colonies, ships, improvements,
-      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, starbases, raw };
+    return { version, year: i32(game + 0x5C + 16), turn, options, difficulty, influenceMap, sensors, visible, allVisible, planets, stars, civs, colonies, ships, improvements,
+      techs, techTrees, resourceTypes, resources, miningBases, starbaseModules, shipComponents, starbases, raw };
   }
 
   const api = { parse, DIFFICULTIES, ABILITY_NAMES, RELATIONS };
@@ -773,7 +863,69 @@ tbody td:first-child { white-space: nowrap; }
     return { researched, at, left: at - researched, weapon: rise('weapon'), other: rise('other') };
   }
 
-  const api = { playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  // Diplomacy. Talking (exe 0x4725A0): the other side exists, you know Universal Translator, and enough turns passed since the last deal or
+  // declaration of war between you: 8, or 16 at war, half for Super Diplomat. An ally never waits.
+  const WAR = 1, ALLY = 9, TRANSLATOR = 'UniversalTranslator';
+  function talk(save, c) {
+    const you = save.civs[0], relation = you.relations[c.number];
+    if (!you.known.some(k => save.techs[k].internalName === TRANSLATOR)) return { can: false, left: null };
+    const wait = (relation === WAR ? 16 : 8) / (save.options.superAbilities && you.superAbility === 0 ? 2 : 1);
+    const left = relation === ALLY ? 0 : Math.max(0, wait - (save.turn - you.lastTalk[c.number]));
+    return { can: left === 0, left };
+  }
+  // The technologies the trade window lists (exe 0x6BD0F2): the seller knows it, the buyer doesn't, and the seller's copy can be traded and fits
+  // the buyer's ethics (0x465DC0).
+  const SIDES = { Neutral: 0, Evil: 1, Good: 2 };
+  function tradeable(save, seller, buyer) {
+    if (save.options.noTechTrading) return [];
+    const has = new Set(buyer.known);
+    return seller.known.filter(k => !has.has(k)).map(k => save.techTrees[seller.id].copies.find(t => t.number === k)).filter(t => t && t.canBeTraded && !t.hidden
+      && t.internalName !== 'Technology Victory' && (t.ethics === 3 ? t.usable : t.ethics === SIDES[buyer.ethicsSide]) && (!save.options.noBrokering || t.canBeBrokered));
+  }
+  const plus = (v, unit = '') => `${v > 0 ? '+' : '−'}${Math.abs(v)}${unit}`;
+  const BUILDING = [['Industry', ' industry'], ['ManufactureBonus', '% industry'], ['Research', ' research'], ['ResearchBonus', '% research'], ['Food', ' food'], ['FoodProductionBonus', '% food'],
+    ['EconomicBonus', '% tax'], ['MoraleBonus', '% morale'], ['PrestigeBonus', '% influence'], ['PopulationGrowthBonus', '% growth'], ['PlanetaryDefenseBonus', '% planetary defense']];
+  const ONCE = { GalacticAchievement: 'one in the galaxy', TradeGood: 'trade good', SuperProject: 'one per civilization' };
+  const COMPONENT = [['Damage', 'attack'], ['Absorption', 'defense'], ['Speed', 'speed'], ['Range', 'range'], ['SensorRange', 'sensor range'], ['FortitudeStrength', 'hit points'], ['MaxCapacity', 'capacity']];
+  // What a technology gives its owner: ability bonuses at once, then what it lets them build, from the save's rules. The bonuses come from the
+  // owner's own copy, or from the main list when it is outside their tree (exe 0x4BB260). names: the ability names by slot.
+  function techEffects(save, civ, number, names) {
+    const tech = save.techTrees[civ.id].copies.find(t => t.number === number) || save.techs[number], id = tech.internalName;
+    const buildings = save.improvements.filter(b => b.TechRequirementID === number).map(b => {
+      const gives = BUILDING.filter(([key]) => b[key]).map(([key, unit]) => plus(b[key], unit)).join(', ') || (b.S_BriefDescription || b.S_Description || '').trim().replace(/\.$/, '');
+      return `${b.S_Name}${gives ? `: ${gives}` : ''}${ONCE[b.S_Type] ? ` (${ONCE[b.S_Type]})` : ''}`;
+    });
+    const parts = save.shipComponents.filter(c => c.Tech_Requirement === id).map(c => {
+      if (c.ComponentClass === '6') return `${c.Category} hull: ${c.HP} hit points, ${c.Size} space`;
+      const gives = COMPONENT.filter(([key]) => +c[key]).map(([key, word]) => `${c[key]} ${word}`).join(', ') || (c.Description || '').trim().replace(/\.$/, '');
+      return `${c.DisplayName}: ${gives ? `${gives}, ` : ''}size ${c.Size}`;
+    });
+    return { description: tech.description.trim(), bonuses: tech.bonuses.flatMap((v, k) => v && names[k] ? [`${names[k]} ${plus(v)}`] : []), buildings: [...new Set(buildings)], parts: [...new Set(parts)],
+      modules: save.starbaseModules.filter(m => m.tech === id) };
+  }
+  // The civilizations you have met, wars first, and the technologies of those you can talk to now: a technology once, with everyone who sells or lacks it.
+  function diplomacy(save, names) {
+    const you = save.civs[0], others = save.civs.filter(c => c.id !== 0 && you.relations[c.number] !== 0), get = new Map(), give = new Map();
+    const pirates = c => c.number === 26;
+    const civs = others.filter(c => !c.dead && !pirates(c)).map(c => {
+      const relation = you.relations[c.number], state = talk(save, c), sells = state.can ? tradeable(save, c, you) : [], lacks = state.can ? tradeable(save, you, c) : [];
+      for (const [list, map, owner] of [[sells, get, you], [lacks, give, c]]) for (const t of list) {
+        const effects = techEffects(save, owner, t.number, names), key = [t.number, effects.bonuses.join()].join('|');
+        if (!map.has(key)) map.set(key, { names: [], number: t.number, ...effects, civs: [] });
+        const row = map.get(key);
+        if (!row.names.includes(t.name)) row.names.push(t.name);
+        row.civs.push(c.name);
+      }
+      return { name: c.name, relation, war: relation === WAR, talk: state, get: sells.length, give: lacks.length };
+    }).sort((a, b) => b.war - a.war || b.relation - a.relation || a.name.localeCompare(b.name));
+    const rank = t => t.bonuses.length ? 0 : t.buildings.length ? 1 : t.parts.length || t.modules.length ? 2 : 3;
+    // The same technology has another name in some trees; the trade window shows the seller's.
+    const sorted = map => [...map.values()].map(t => ({ ...t, name: t.names.join(' / ') })).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    return { civs, get: sorted(get), give: sorted(give), translator: you.known.some(k => save.techs[k].internalName === TRANSLATOR), pirates: others.some(pirates),
+      dead: others.filter(c => c.dead).map(c => c.name), unmet: save.civs.filter(c => c.id !== 0 && !c.dead && !pirates(c) && you.relations[c.number] === 0).length };
+  }
+
+  const api = { talk, tradeable, techEffects, diplomacy, playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -936,6 +1088,33 @@ function render() {
     baseInfluence: sum('baseInfluence').toFixed(1), totalInfluence: sum('totalInfluence').toFixed(1), rawIndustry: sum('rawIndustry'), baseResearch: sum('baseResearch'), social: sum('social'), military: sum('military'), madeResearch: sum('madeResearch'), baseGrowth: signed(100 * sum('averageBase') / sum('population')), growthRate: signed(100 * sum('average') / sum('population')), baseIncome: sum('baseIncome').toFixed(1) + ' bc', income: sum('income') + ' bc' };
   $('total').replaceChildren(...columns.map(c => { const td = el('td', totals[c.key] ?? '', c.group ? starts(c).trim() : ''); td.dataset.key = c.key; return td; }));
 }
+// Diplomacy: who you have met, who talks to you, and the technologies of the trade window.
+function showDiplomacy() {
+  const d = GC2Formulas.diplomacy(save, GC2Save.ABILITY_NAMES), wars = d.civs.filter(c => c.war).map(c => c.name), turns = n => `${n} turn${n === 1 ? '' : 's'}`;
+  const row = cells => { const tr = document.createElement('tr'); tr.append(...cells); return tr; };
+  $('peace').replaceChildren(wars.length ? el('span', `At war with ${wars.join(', ')}`, 'red') : el('span', 'Not at war with any civilization', 'green'),
+    [d.pirates ? ' · The Pirates are at war with everyone' : '', d.dead.length ? ` · Destroyed: ${d.dead.join(', ')}` : '', d.unmet ? ` · Not met yet: ${d.unmet}` : ''].join(''));
+  $('civs').hidden = !d.civs.length;
+  $('civs').tBodies[0].replaceChildren(...d.civs.map(c => {
+    const status = c.talk.can ? ['Yes', 'green'] : c.talk.left === null ? ['No: you need Universal Translator', 'red'] : [`In ~${turns(c.talk.left)}`, 'amber'];
+    return row([el('td', c.name), el('td', GC2Save.RELATIONS[c.relation], c.war || c.relation === 2 ? 'red' : c.relation >= 7 ? 'green' : ''),
+      el('td', ...status, 'After a deal or a declaration of war, a civilization doesn\'t talk to you for 8 turns, or 16 at war. Super Diplomat halves it. From the game\'s code, not checked in the game.'),
+      ...[c.get, c.give].map(n => el('td', c.talk.can ? n : '–', c.talk.can ? '' : 'muted'))]);
+  }));
+  const fill = (id, techs) => $(id).replaceChildren(...(techs.length ? techs.map(t => {
+    const does = el('td', ''), line = (label, items) => { if (items.length) { const div = el('div', ''); div.append(el('b', label), items.join(' · ')); does.append(div); } };
+    line('', t.bonuses);
+    line('Buildings: ', t.buildings);
+    line('Ships: ', t.parts);
+    line('Starbases: ', t.modules.map(moduleText));
+    if (t.description) does.append(el('div', t.description, 'muted'));
+    return row([el('td', t.name), does, el('td', t.civs.join(', '))]);
+  }) : [row([el('td', 'None', 'muted'), el('td', ''), el('td', '')])]));
+  $('trade').hidden = !d.civs.some(c => c.talk.can);
+  fill('get', d.get);
+  fill('give', d.give);
+  $('offers').textContent = d.give.length;
+}
 const TITLE = document.title;
 function alertEnemies() {
   const groups = save ? GC2Formulas.enemyShips(save) : [], count = groups.reduce((a, g) => a + g.ships.length, 0), ul = document.createElement('ul');
@@ -986,6 +1165,7 @@ function load(buffer) {
     render();
     alertEnemies();
     showLeap();
+    showDiplomacy();
     showLevels(save.difficulty);
     $('drop').hidden = true;
     $('view').hidden = false;

@@ -250,7 +250,69 @@
     return { researched, at, left: at - researched, weapon: rise('weapon'), other: rise('other') };
   }
 
-  const api = { playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
+  // Diplomacy. Talking (exe 0x4725A0): the other side exists, you know Universal Translator, and enough turns passed since the last deal or
+  // declaration of war between you: 8, or 16 at war, half for Super Diplomat. An ally never waits.
+  const WAR = 1, ALLY = 9, TRANSLATOR = 'UniversalTranslator';
+  function talk(save, c) {
+    const you = save.civs[0], relation = you.relations[c.number];
+    if (!you.known.some(k => save.techs[k].internalName === TRANSLATOR)) return { can: false, left: null };
+    const wait = (relation === WAR ? 16 : 8) / (save.options.superAbilities && you.superAbility === 0 ? 2 : 1);
+    const left = relation === ALLY ? 0 : Math.max(0, wait - (save.turn - you.lastTalk[c.number]));
+    return { can: left === 0, left };
+  }
+  // The technologies the trade window lists (exe 0x6BD0F2): the seller knows it, the buyer doesn't, and the seller's copy can be traded and fits
+  // the buyer's ethics (0x465DC0).
+  const SIDES = { Neutral: 0, Evil: 1, Good: 2 };
+  function tradeable(save, seller, buyer) {
+    if (save.options.noTechTrading) return [];
+    const has = new Set(buyer.known);
+    return seller.known.filter(k => !has.has(k)).map(k => save.techTrees[seller.id].copies.find(t => t.number === k)).filter(t => t && t.canBeTraded && !t.hidden
+      && t.internalName !== 'Technology Victory' && (t.ethics === 3 ? t.usable : t.ethics === SIDES[buyer.ethicsSide]) && (!save.options.noBrokering || t.canBeBrokered));
+  }
+  const plus = (v, unit = '') => `${v > 0 ? '+' : '−'}${Math.abs(v)}${unit}`;
+  const BUILDING = [['Industry', ' industry'], ['ManufactureBonus', '% industry'], ['Research', ' research'], ['ResearchBonus', '% research'], ['Food', ' food'], ['FoodProductionBonus', '% food'],
+    ['EconomicBonus', '% tax'], ['MoraleBonus', '% morale'], ['PrestigeBonus', '% influence'], ['PopulationGrowthBonus', '% growth'], ['PlanetaryDefenseBonus', '% planetary defense']];
+  const ONCE = { GalacticAchievement: 'one in the galaxy', TradeGood: 'trade good', SuperProject: 'one per civilization' };
+  const COMPONENT = [['Damage', 'attack'], ['Absorption', 'defense'], ['Speed', 'speed'], ['Range', 'range'], ['SensorRange', 'sensor range'], ['FortitudeStrength', 'hit points'], ['MaxCapacity', 'capacity']];
+  // What a technology gives its owner: ability bonuses at once, then what it lets them build, from the save's rules. The bonuses come from the
+  // owner's own copy, or from the main list when it is outside their tree (exe 0x4BB260). names: the ability names by slot.
+  function techEffects(save, civ, number, names) {
+    const tech = save.techTrees[civ.id].copies.find(t => t.number === number) || save.techs[number], id = tech.internalName;
+    const buildings = save.improvements.filter(b => b.TechRequirementID === number).map(b => {
+      const gives = BUILDING.filter(([key]) => b[key]).map(([key, unit]) => plus(b[key], unit)).join(', ') || (b.S_BriefDescription || b.S_Description || '').trim().replace(/\.$/, '');
+      return `${b.S_Name}${gives ? `: ${gives}` : ''}${ONCE[b.S_Type] ? ` (${ONCE[b.S_Type]})` : ''}`;
+    });
+    const parts = save.shipComponents.filter(c => c.Tech_Requirement === id).map(c => {
+      if (c.ComponentClass === '6') return `${c.Category} hull: ${c.HP} hit points, ${c.Size} space`;
+      const gives = COMPONENT.filter(([key]) => +c[key]).map(([key, word]) => `${c[key]} ${word}`).join(', ') || (c.Description || '').trim().replace(/\.$/, '');
+      return `${c.DisplayName}: ${gives ? `${gives}, ` : ''}size ${c.Size}`;
+    });
+    return { description: tech.description.trim(), bonuses: tech.bonuses.flatMap((v, k) => v && names[k] ? [`${names[k]} ${plus(v)}`] : []), buildings: [...new Set(buildings)], parts: [...new Set(parts)],
+      modules: save.starbaseModules.filter(m => m.tech === id) };
+  }
+  // The civilizations you have met, wars first, and the technologies of those you can talk to now: a technology once, with everyone who sells or lacks it.
+  function diplomacy(save, names) {
+    const you = save.civs[0], others = save.civs.filter(c => c.id !== 0 && you.relations[c.number] !== 0), get = new Map(), give = new Map();
+    const pirates = c => c.number === 26;
+    const civs = others.filter(c => !c.dead && !pirates(c)).map(c => {
+      const relation = you.relations[c.number], state = talk(save, c), sells = state.can ? tradeable(save, c, you) : [], lacks = state.can ? tradeable(save, you, c) : [];
+      for (const [list, map, owner] of [[sells, get, you], [lacks, give, c]]) for (const t of list) {
+        const effects = techEffects(save, owner, t.number, names), key = [t.number, effects.bonuses.join()].join('|');
+        if (!map.has(key)) map.set(key, { names: [], number: t.number, ...effects, civs: [] });
+        const row = map.get(key);
+        if (!row.names.includes(t.name)) row.names.push(t.name);
+        row.civs.push(c.name);
+      }
+      return { name: c.name, relation, war: relation === WAR, talk: state, get: sells.length, give: lacks.length };
+    }).sort((a, b) => b.war - a.war || b.relation - a.relation || a.name.localeCompare(b.name));
+    const rank = t => t.bonuses.length ? 0 : t.buildings.length ? 1 : t.parts.length || t.modules.length ? 2 : 3;
+    // The same technology has another name in some trees; the trade window shows the seller's.
+    const sorted = map => [...map.values()].map(t => ({ ...t, name: t.names.join(' / ') })).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    return { civs, get: sorted(get), give: sorted(give), translator: you.known.some(k => save.techs[k].internalName === TRANSLATOR), pirates: others.some(pirates),
+      dead: others.filter(c => c.dead).map(c => c.name), unmet: save.civs.filter(c => c.id !== 0 && !c.dead && !pirates(c) && you.relations[c.number] === 0).length };
+  }
+
+  const api = { talk, tradeable, techEffects, diplomacy, playerTax, aiTax, aiIndustry, aiResearch, aiPoints, aiTreasury, aiRush, aiTrade, techPrice, techLeap, enemyShips, territory, influencePoints, mined, bonusParts, growth, growthStop, turnsToMax, economyBonus, tax, baseMorale, approvalOf, whole, baseInfluence, civInfluence, colonies, starbases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GC2Formulas = api;
 })(typeof self !== 'undefined' ? self : this);
