@@ -257,6 +257,10 @@ Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price 
 - The buyer gets all the ability bonuses at once, without a building (0x4666D0, 0x45FC70). They come from the buyer's own copy. A technology
   outside the buyer's tree is added to it from the main list (0x4BB260).
 - It doesn't count toward the technology cost steps.
+- No number of deals was found in the code that runs a deal (0x6BBF70) or values an offer (0x6B7BD0 to 0x6B86E1); only the turn of the last
+  deal is kept (+70888). The value depends on the relation, ethics, military strength and a distrust factor (+72744), not on earlier deals.
+- The Trade line in the foreign report (0x42A490) is about trade routes: their income, and its share of the civilization's income. Deals don't count.
+- A gift (0x6BAE6E) can raise the relation one level, by chance; a larger gift has a better chance. Within 10 turns of the last gift it has no effect.
 - `tools/techs.js` lists the technologies outside your tree that can be traded. Almost no civilization's own research or production
   technology can be; the economic ones are Xeno Geology, Weather Control (both Arcean) and Nano Materials (Torian).
 - Planetary Improvements (+10 social, military and research) is sold by the Drengin as Xeno Slavery; the Yor and Thalan copies can't be traded.
