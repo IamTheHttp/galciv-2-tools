@@ -244,6 +244,33 @@ Terrans' Interest rates +10 as a 10% discount; the other civs have 0. One price 
 - Price (0x726C80): economy 20 × the giver's tax + 500, half the first part above 80% tax; research 10 × (research spending ×
   (2 − research slider) + 100), × 3 from an AI. Before turn 100, without an alliance: 50,000, and 100 as the value of what you give.
 
+### Trading technologies: from the exe; the player traded for Xeno Slavery and Xeno Geology
+- The trade window (0x6BD120) lists a technology when the seller knows it, the buyer doesn't, the seller's copy has `CanBeTraded`
+  (+412) and its ethics (+400: 0 neutral, 1 evil, 2 good, 3 all) fits the buyer (0x465DC0).
+- The buyer gets all the ability bonuses at once, without a building (0x4666D0, 0x45FC70). They come from the buyer's own copy. A technology
+  outside the buyer's tree is added to it from the main list (0x4BB260).
+- It doesn't count toward the technology cost steps.
+- `tools/techs.js` lists the technologies outside your tree that can be traded. Almost no civilization's own research or production
+  technology can be; the economic ones are Xeno Geology, Weather Control (both Arcean) and Nano Materials (Torian).
+- Planetary Improvements (+10 social, military and research) is sold by the Drengin as Xeno Slavery; the Yor and Thalan copies can't be traded.
+
+### Ethics: from the exe, not checked in a game
+- The value runs from 0 (evil) to 100 (good); colony events move it. Xeno Ethics lets you choose a side, for a price:
+
+| Value | Good | Neutral | Evil |
+|---|---|---|---|
+| 61–100 | free | 2,500 bc | 10,000 bc |
+| 51–60 | 2,500 bc | free | 10,000 bc |
+| 50 | 2,500 bc | free | 2,500 bc |
+| 40–49 | 10,000 bc | free | 2,500 bc |
+| 0–39 | 10,000 bc | 2,500 bc | free |
+
+- Good: loyalty +10, no Initial Colony maintenance on the 5 most populated planets, +25% trade with good civilizations. Neutral: morale
+  +15, all upgradeable tiles at once. Evil: no fee for starbase modules.
+
+### Courage (0x461A10): no effect
+The combat code computes an attack bonus of up to 25% from it, writes it to a debug text and doesn't apply it.
+
 ### Difficulty: from the exe; AI tax and AI industry fit the saves (all Beginner)
 Game + 31468 = the difficulty, or the average AI level when each opponent has its own. L = the level of one AI (civilization + 70120),
 set from the table at 8559776 by 0x4D0600, which also gives the start bonuses. `src/formulas.js` has the numbers per level.
@@ -256,7 +283,9 @@ set from the table at 8559776 by 0x4D0600, which also gives the start bonuses. `
 - AI industry of buildings (0x478F10) and AI research points (0x47AB80): (L + 1)^1.1 / 100, half below 20.
 - AI research output (0x47A000): × (1.2 L / 80)^1.2 above 80. AI social and military output (0x47A460, 0x4794A0): × 2 above 95.
 - AI hull space (0x6F6A00): × 1.3 above 95. AI start treasury: 3000, above 80 (L + 120) × 25.
-- AI rush (0x4321A0): when random(L) > 20 and its treasury is above points left × √(120 − difficulty); the price is then multiplied by 0.
+- AI rush (0x43215C): for one building that the AI selects (civilization + 72040), after other checks, one of them random(10) < 5. Then, when
+  random(L) > 20 and its treasury is above points left × √(120 − difficulty), it finishes at once; the price is multiplied by 0. The
+  column on the page is only the random(L) check. Another rush (0x4320BB) has a price.
 - AI–AI technology trade (0x432940): goes on when random(L + 30) ≥ 55.
 - Leases (0x463080), c = floor(cost^1.1), × (100 − Interest rates) / 100: buy 6c. Plans: 4c now, c^0.61 a turn for c / 5 + 1 turns;
   2c + 50 now, c^0.6 + √(difficulty + 1) + 10 for 3√(c + 1) + 2 turns; c + 50 now, 1.5 c^0.8 + √(100 difficulty + 1) + 20 for c^0.55 + 1 turns.

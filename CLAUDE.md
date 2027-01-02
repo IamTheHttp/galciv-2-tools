@@ -2,6 +2,7 @@
 
 Offline viewer for Galactic Civilizations II saves, built like `../civ3-web-assist` and `../civ4-web-assist` (same player:
 read `../civ3-web-assist/docs/learnings/player-preferences.md`). Save layout: `docs/SAVE_FORMAT.md`. Game formulas: `docs/FORMULAS.md`.
+Read `docs/LEARNINGS.md` first: publishing, the player, how to read the exe, traps, open questions.
 
 ## Setup
 - The player uses the Steam Ultimate Edition, Twilight of the Arnor v2.21, as the Terran Alliance.

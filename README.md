@@ -11,6 +11,8 @@ autosave of each turn. *Try tax rate* shows income, approval and growth at anoth
   `local-data/saves/turn1.sav` and checks it against values read in the game.
 - `node tools/diff.js <save A> <save B>` lists the fields that differ, and the changed bytes that the parser doesn't read.
 - `node tools/rules.js SAVE`: starbase modules, resources and building costs for your civilization.
+- `node tools/techs.js SAVE`: technologies outside your tree that other civilizations can trade to you.
+- `python3 -I tools/exe.py`: prints parts of the game's exe (not included) as text.
 - The save layout is in `docs/SAVE_FORMAT.md`.
 
 No game files are included. Not affiliated with Stardock.
