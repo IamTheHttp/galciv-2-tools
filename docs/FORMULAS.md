@@ -168,6 +168,8 @@ From the exe; not checked against a battle. Fleets: 0x495210. One attacking ship
 - Attack per type = weapons x (1 + weapons ability %), x 1.25 + 1 in orbit (0x70CDA0). Defense per type = modules x (1 + defense
   ability % + planetary defense % in orbit) (0x70D0E0). Hit points = hull and modules x (1 + 5% per level) x (1 + hit points ability %),
   x 2 in orbit of a planet with the Omega Defense System (0x70D6A0).
+- Defenders in orbit (0x528280, 0x525DC0): the armed ships in the planet's 10 places defend one at a time. With the Orbital Command Center they
+  defend as one fleet, on all your planets, up to Logistics x 10 + 1.
 - Military starbases add points for each type, only to ships with at least 1 attack (0x703FC0) or 1 defense (0x704220).
 - Targets: armed ships from the highest attack / (defense + hit points) to the lowest, then ships without weapons (0x70DEE0).
 - A round: all ships of the attacker fire, then all ships of the defender, also those destroyed in this round. An attacker with
