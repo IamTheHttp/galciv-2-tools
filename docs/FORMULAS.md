@@ -161,6 +161,10 @@ Map (0x745320), with d in tiles:
 - Checks: 76/79 stored values match; the other 3 are one AI's, off by less than 1%. The map is made before the total is
   updated, so a save can hold the civ part of the turn before.
 - Planet screen (0.05): foreign / native influence on the planet's tile (0x46B450). It uses the strongest other civilization.
+- Defection (0x488D50), each turn from 2228 on, for a planet with a ratio over 4: the first turn only marks it as in revolt (your own planets:
+  10% a turn). Each later turn it changes to the civilization with the most influence on its tile with a chance of 3%, or 93% when that
+  civilization has the Mind Control Center. At 4 or less the mark goes away. Never on a planet with a Re-education Center. The owner's
+  field +2692 must be 4 (meaning open). Not checked in the game.
 
 ## Ship combat
 From the exe; not checked against a battle. Fleets: 0x495210. One attacking ship: 0x706F20.
@@ -198,7 +202,6 @@ thread 494389 "Income formula" (v2.20), W = galciv.fandom.com, S = Steam guide 8
 | 4 | Population limit | Food of the buildings × (1 + food bonuses), 1 food = 1 billion: Earth 12, Mars 8, both confirmed in the game. Farms and planet quality not checked |
 | 7 | Ship maintenance | M: 2.5% of the cost for ships with weapons, troops or survey modules. W: 3%, starbases 5 bc |
 | 8 | Large treasury penalty | F: above 20,000 bc, about −21% to −23% income |
-| 12 | Revolt | M: the number in parentheses is foreign influence / native influence; at 4 the colony can rebel each turn. The chance is unknown |
 | 13 | Social and military production | M: 1 bc per point, no cost with an empty queue. How the bonuses apply is unknown |
 | 14 | Research output | M: 1 bc per point. How the bonuses apply is unknown |
 | 18 | Price of buying and leasing | Forum thread 439289 (search summary): floor(cost^1.1) × 6, see below. Leases: see Difficulty |
