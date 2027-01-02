@@ -6,7 +6,8 @@ Read `docs/LEARNINGS.md` first: publishing, the player, how to read the exe, tra
 
 ## Setup
 - The player uses the Steam Ultimate Edition, Twilight of the Arnor v2.21, as the Terran Alliance.
-- Saves and game files go in `local-data/` (gitignored). Never commit them.
+- Saves and game files go in `local-data/` (gitignored). Never commit them. Saves: `local-data/saves/`; the exe and its code
+  listing: `local-data/exe/`. `local-data/README.md` has the list and the Google Drive link where the player puts new saves.
 
 ## Rules
 - **Verify, don't guess.** Check each field and formula against real saves and the game's screens. State what is
